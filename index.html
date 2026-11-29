@@ -331,6 +331,7 @@ html[data-skin] .seg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
         <div class="lrow"><span class="lab">Keretből elköltve</span><span id="kTxt"></span></div>
         <div class="meter"><i id="kBar"></i></div>
       </div>
+      <p id="carryNote" class="hint" hidden></p>
       <p id="warn" class="warn" hidden></p>
       <div class="pair three">
         <div><span class="lab">Bevétel</span><b id="inc">0 Ft</b></div>
@@ -492,6 +493,19 @@ html[data-skin] .seg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
       <div><label class="f" for="salCat">Kategória</label><select id="salCat"></select></div>
     </div>
     <p class="hint">Minden hónapban az adott napon automatikusan bekerül bevételként, és létrejönnek a félretételek jóváhagyásra. Az egyes hónapok összege a tételre koppintva módosítható. A még meg nem érkezett hónapokban „várható” fizetésként számol vele.</p>
+    <h2 style="font-size:17px;margin-top:24px">Hónap végi maradék</h2>
+    <div class="seg" id="leftSeg">
+      <button type="button" data-m="save">Félretétel</button>
+      <button type="button" data-m="carry">Átvitel</button>
+    </div>
+    <div id="leftKindW">
+      <label class="f">Hova kerüljön a maradék</label>
+      <div class="seg" id="leftKindSeg">
+        <button type="button" data-k="sav">Megtakarítás</button>
+        <button type="button" data-k="inv">Befektetés</button>
+      </div>
+    </div>
+    <p class="hint" id="leftHint"></p>
     <label class="f" for="cOut">Kiadási kategóriák (soronként egy)</label>
     <textarea id="cOut"></textarea>
     <label class="f" for="cIn">Bevételi kategóriák (soronként egy)</label>
@@ -526,7 +540,7 @@ html[data-skin] .seg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 
 <script>
 {
-const DEF={invPct:20,savPct:20,warnPct:80,salAmount:0,salDay:10,salCat:'Fizetés',salLast:'',catsOut:['Élelmiszer','Rezsi','Lakás','Autó, közlekedés','Egészség','Étterem, kávé','Szórakozás','Ruházat','Gyerek','Előfizetések','Ajándék','Egyéb'],catsIn:['Fizetés','Mellékes','Egyéb bevétel']};
+const DEF={invPct:20,savPct:20,warnPct:80,salAmount:0,salDay:10,salCat:'Fizetés',salLast:'',leftMode:'save',leftKind:'sav',leftStart:'',leftDone:'',catsOut:['Élelmiszer','Rezsi','Lakás','Autó, közlekedés','Egészség','Étterem, kávé','Szórakozás','Ruházat','Gyerek','Előfizetések','Ajándék','Egyéb'],catsIn:['Fizetés','Mellékes','Egyéb bevétel']};
 const S={entries:new Map(),rec:new Map(),alloc:new Map(),settings:{...DEF},mode:'local'};
 const LS='koltsegvetes';let lsOK=true,pendingRestore=null;
 const PER={1:'Havi',3:'Negyedéves',6:'Féléves',12:'Éves'},PERU={1:'hó',3:'negyedév',6:'félév',12:'év'};
@@ -616,7 +630,29 @@ function monthStats(key){
   const share=(num(S.settings.invPct,20)+num(S.settings.savPct,20))/100;
   for(const e of items){const a=Number(e.amount)||0;if(e.type==='in'){inc+=a;if(e.sal)al+=Math.round(a*share)}else out+=a}
   for(const a of S.alloc.values())if(String(a.date).startsWith(key)){al+=val(a);if(a.status==='pending')pend++}
-  return{items,inc,out,al,pend,keret:inc-al};
+  const carry=carryIn(key);
+  return{items,inc,out,al,pend,carry,keret:inc-al+carry};
+}
+function carryIn(key){
+  const s=S.settings;if(s.leftMode!=='carry'||!s.leftStart||key<=s.leftStart)return 0;
+  const p=monthStats(prevKey(key));return p.keret-p.out;
+}
+function monthName(k){return ym(k).toLocaleDateString('hu-HU',{year:'numeric',month:'long'})}
+async function closeMonths(){
+  const s=S.settings,cm=today().slice(0,7);
+  if(!s.leftStart){S.settings={...s,leftStart:cm};saveLocal();return}
+  if(s.leftMode==='carry'){if(s.leftDone!==prevKey(cm)){S.settings={...s,leftDone:prevKey(cm)};saveLocal()}return}
+  let k=s.leftDone&&s.leftDone>=s.leftStart?nextKey(s.leftDone):s.leftStart,last=s.leftDone,made=0,sum=0;
+  for(let i=0;i<36&&k<cm;i++){
+    const st=monthStats(k),left=Math.round(st.keret-st.out),id='left-'+k;
+    if(left>0&&!S.alloc.has(id)){
+      await upsert('alloc',id,{kind:s.leftKind==='inv'?'inv':'sav',pct:0,planned:left,amount:left,incomeId:null,leftover:true,date:k+'-'+pad(dim(k)),src:'Maradék: '+monthName(k),note:'',status:'pending',doneAt:null,created:Date.now()});
+      made++;sum+=left;
+    }
+    last=k;k=nextKey(k);
+  }
+  if(last!==S.settings.leftDone){S.settings={...S.settings,leftDone:last};saveLocal();render()}
+  if(made)toast('Hónap végi maradék: '+fmt(sum)+' vár jóváhagyásra');
 }
 const spentPct=st=>st.keret>0?st.out/st.keret*100:null;
 
@@ -637,6 +673,8 @@ function render(){
     else if(p>=warnP){w.hidden=false;w.textContent='Figyelem: a megélhetési keret '+Math.round(p)+'%-át már elköltötted. Még '+fmt(left)+' maradt.'}
     else w.hidden=true;
   }
+  const cn=$('#carryNote');cn.hidden=!st.carry;
+  if(st.carry)cn.textContent=(st.carry>0?'Áthozva ':'Túlköltés áthozva ')+'az előző hónapból: '+(st.carry<0?'−':'+')+fmt(Math.abs(st.carry));
   const pn=$('#pendNote');pn.hidden=!st.pend;pn.textContent=st.pend+' félretétel vár jóváhagyásra →';
 
   const months=[];for(let i=5;i>=0;i--){const d=new Date(md.getFullYear(),md.getMonth()-i,1);months.push(d.getFullYear()+'-'+pad(d.getMonth()+1))}
@@ -679,11 +717,11 @@ function renderSav(){
   const pend=all.filter(a=>a.status==='pending').sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   $('#pBadge').textContent=pend.length||'';
   $('#pendCount').textContent=pend.length?pend.length+' tétel · '+fmt(pend.reduce((t,a)=>t+val(a),0)):'';
-  $('#pendList').innerHTML=pend.length?pend.map(a=>`<div class="acard" data-aid="${esc(a.id)}"><div class="ctop"><b>${esc(KIND[a.kind]||'')}</b><span class="mut">${esc(num(a.pct,0))}% · ${esc(a.src||'Bevétel')}, ${esc(sdate(a.date))}</span></div><div class="arow"><div class="amtin sm"><input inputmode="numeric" data-amt value="${esc(NF.format(Number(a.amount)||0))}" aria-label="Ténylegesen félretett összeg"><span>Ft</span></div><button type="button" class="btn pri" data-act="done">✓ Megtörtént</button></div><button type="button" class="link" data-act="skip">Nem történt meg</button></div>`).join(''):'<p class="empty">Nincs jóváhagyásra váró tétel. Bevétel rögzítésekor itt jelenik meg a befektetési és a megtakarítási rész.</p>';
+  $('#pendList').innerHTML=pend.length?pend.map(a=>`<div class="acard" data-aid="${esc(a.id)}"><div class="ctop"><b>${esc(KIND[a.kind]||'')}</b><span class="mut">${a.leftover?esc(a.src):esc(num(a.pct,0))+'% · '+esc(a.src||'Bevétel')+', '+esc(sdate(a.date))}</span></div><div class="arow"><div class="amtin sm"><input inputmode="numeric" data-amt value="${esc(NF.format(Number(a.amount)||0))}" aria-label="Ténylegesen félretett összeg"><span>Ft</span></div><button type="button" class="btn pri" data-act="done">✓ Megtörtént</button></div><button type="button" class="link" data-act="skip">Nem történt meg</button></div>`).join(''):'<p class="empty">Nincs jóváhagyásra váró tétel. Bevétel rögzítésekor itt jelenik meg a befektetési és a megtakarítási rész.</p>';
   const hist=all.filter(a=>a.status!=='pending').sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   $('#histList').innerHTML=hist.length?hist.map(a=>{
     const diff=a.status==='done'&&a.planned&&Number(a.planned)!==Number(a.amount);
-    return `<div class="hrow" data-aid="${esc(a.id)}"><span class="it"><b>${esc(KIND[a.kind]||'')}</b><small>${esc(a.incomeId?(a.src||'Bevétel')+', '+sdate(a.date):'Kézi befizetés'+(a.note?' · '+a.note:'')+', '+sdate(a.date))}</small><small class="${a.status==='done'?'ok':''}">${a.status==='done'?'Megtörtént: ':'Kihagyva: '}${esc(ftime(a.doneAt))}</small>${a.incomeId?'<button type="button" class="link" data-act="undo">Visszavonás</button>':'<button type="button" class="link" data-act="delm">Törlés</button>'}</span><span class="amt${a.status==='skipped'?' skip':''}">${esc(fmt(a.status==='skipped'?a.planned:a.amount))}${diff?'<small>terv: '+esc(fmt(a.planned))+'</small>':''}</span></div>`}).join(''):'<p class="empty">Még nincs jóváhagyott tétel.</p>';
+    return `<div class="hrow" data-aid="${esc(a.id)}"><span class="it"><b>${esc(KIND[a.kind]||'')}</b><small>${esc(a.leftover?a.src:a.incomeId?(a.src||'Bevétel')+', '+sdate(a.date):'Kézi befizetés'+(a.note?' · '+a.note:'')+', '+sdate(a.date))}</small><small class="${a.status==='done'?'ok':''}">${a.status==='done'?'Megtörtént: ':'Kihagyva: '}${esc(ftime(a.doneAt))}</small>${a.incomeId||a.leftover?'<button type="button" class="link" data-act="undo">Visszavonás</button>':'<button type="button" class="link" data-act="delm">Törlés</button>'}</span><span class="amt${a.status==='skipped'?' skip':''}">${esc(fmt(a.status==='skipped'?a.planned:a.amount))}${diff?'<small>terv: '+esc(fmt(a.planned))+'</small>':''}</span></div>`}).join(''):'<p class="empty">Még nincs jóváhagyott tétel.</p>';
 }
 
 async function syncAlloc(incomeId,inc){
@@ -858,7 +896,15 @@ $('#af').addEventListener('submit',async ev=>{
   toast(KIND[akind]+' rögzítve');
 });
 
+let lm='save',lk='sav';
+function drawLeft(){
+  for(const b of document.querySelectorAll('#leftSeg button'))b.setAttribute('aria-pressed',String(b.dataset.m===lm));
+  for(const b of document.querySelectorAll('#leftKindSeg button'))b.setAttribute('aria-pressed',String(b.dataset.k===lk));
+  $('#leftKindW').hidden=lm!=='save';
+  $('#leftHint').textContent=lm==='save'?`A hónap lezárásakor (a következő hónap első megnyitásakor) a megmaradt összegből jóváhagyásra váró ${lk==='inv'?'befektetési':'megtakarítási'} tétel lesz. Mínuszos hónapnál nem történik semmi.`:'A megmaradt összeg hozzáadódik a következő havi megélhetési kerethez, a túlköltés pedig levonódik belőle.';
+}
 function openSettings(){
+  lm=S.settings.leftMode==='carry'?'carry':'save';lk=S.settings.leftKind==='inv'?'inv':'sav';drawLeft();
   applySkin(S.settings.skin||document.documentElement.dataset.skin);
   const s=S.settings;$('#pInv').value=num(s.invPct,20);$('#pSav').value=num(s.savPct,20);$('#pWarn').value=num(s.warnPct,80);
   $('#salAmt').value=num(s.salAmount,0)?NF.format(s.salAmount):'';$('#salDay').value=num(s.salDay,10);
@@ -867,6 +913,8 @@ function openSettings(){
   $('#cOut').value=s.catsOut.join('\n');$('#cIn').value=s.catsIn.join('\n');$('#serr').textContent='';pLive();show('#set');
 }
 $('#gear').addEventListener('click',openSettings);
+$('#leftSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lm=b.dataset.m;drawLeft()});
+$('#leftKindSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lk=b.dataset.k;drawLeft()});
 $('#skinSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.settings={...S.settings,skin:b.dataset.s};applySkin(b.dataset.s);saveLocal()});
 for(const id of ['#pInv','#pSav','#pWarn'])$(id).addEventListener('input',pLive);
 $('#sf').addEventListener('submit',async ev=>{
@@ -886,9 +934,9 @@ $('#sf').addEventListener('submit',async ev=>{
     const has=[...S.entries.values()].some(e=>e.type==='in'&&e.cat===salCat&&String(e.date).startsWith(m));
     salLast=has?m:prevKey(m);
   }
-  S.settings={skin:old.skin||document.documentElement.dataset.skin,invPct:ip,savPct:sp,warnPct:wp,salAmount,salDay,salCat,salLast,catsOut:co.length?co:DEF.catsOut,catsIn:ci.length?ci:DEF.catsIn};
+  S.settings={...old,leftMode:lm,leftKind:lk,skin:old.skin||document.documentElement.dataset.skin,invPct:ip,savPct:sp,warnPct:wp,salAmount,salDay,salCat,salLast,catsOut:co.length?co:DEF.catsOut,catsIn:ci.length?ci:DEF.catsIn};
   hide();render();await saveSettings();toast('Beállítások mentve');
-  await materialize();
+  await materialize();await closeMonths();
 });
 $('#csv').addEventListener('click',async()=>{
   const q=v=>{const s=String(v??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
@@ -934,13 +982,13 @@ $('#bkNo').addEventListener('click',()=>{pendingRestore=null;$('#bkAsk').hidden=
 $('#bkYes').addEventListener('click',async()=>{
   if(!pendingRestore)return;
   applyData(pendingRestore);if(!S.lastBackup)S.lastBackup=Number(pendingRestore.savedAt)||Date.now();
-  pendingRestore=null;$('#bkAsk').hidden=true;$('#bkText').value='';saveLocal();hide();render();toast('Adatok visszaállítva');await materialize();
+  pendingRestore=null;$('#bkAsk').hidden=true;$('#bkText').value='';saveLocal();hide();render();toast('Adatok visszaállítva');await materialize();await closeMonths();
 });
 
 loadLocal();render();view();status();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 (async()=>{
-  await materialize();
+  await materialize();await closeMonths();
   if('serviceWorker' in navigator){try{await navigator.serviceWorker.register('sw.js')}catch(e){}}
 })();
 }
