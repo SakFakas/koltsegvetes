@@ -1,7 +1,7 @@
 // Kalóriaszámláló service worker: offline működés.
 // Az app fájljai: hálózat először (frissítés), offline esetén a tárolt példány.
 // Betűtípusok: tárolt példány először.
-const CACHE = 'kaloria-v1';
+const CACHE = 'kaloria-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

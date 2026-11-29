@@ -137,6 +137,31 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:14p
 details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:36px;display:flex;align-items:center}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:30;background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:500;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
+.drink{background:linear-gradient(180deg,#e4f1fa,#d6eaf7);border:1px solid #bcd9ec;border-radius:var(--r);padding:14px;margin-top:14px}
+.dh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.dh h2{font:700 19px 'Bricolage Grotesque',sans-serif;margin:0;color:#174f75}
+.dh small{color:#4f7590;font-size:13px}
+.wv2{display:flex;align-items:baseline;gap:8px;margin-top:6px}
+.wv2 b{font:800 44px/1 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;color:#1b5f8c;font-variant-numeric:tabular-nums}
+.wv2 span{color:#4f7590;font-weight:600}
+.wbar{height:12px;background:#fff;border-radius:8px;margin-top:10px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
+.wbar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#5db2e3,#2a7fb8);transition:width .4s}
+.wbar.done i{background:linear-gradient(90deg,#3fae7a,#2f6b45)}
+.wbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.wbtn{min-height:76px;border:0;border-radius:14px;background:#2a7fb8;color:#fff;font:700 19px 'Bricolage Grotesque',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding:8px 4px;cursor:pointer;box-shadow:0 4px 12px rgba(42,127,184,.3)}
+.wbtn:active{transform:scale(.97)}
+.wbtn svg{display:block}
+.dchips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.dchip{background:#fff;border:1px solid #c6deee;border-radius:12px;min-height:58px;font-size:13px;font-weight:600;color:#1d3a4d;cursor:pointer;padding:6px 4px;line-height:1.2}
+.dchip small{display:block;font-weight:500;color:#5d7f95;font-size:12px;margin-top:2px}
+.dsum{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px;color:#4f7590}
+.dl{margin-top:8px}
+.dl summary{color:#2a6a96;font-weight:600}
+.drow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #c6deee;font-size:14px}
+.drow button{border:0;background:none;color:var(--tom);font-weight:600;min-height:36px;padding:0 6px;cursor:pointer}
+.sz{display:grid;gap:8px;margin-top:12px}
+.sz button{display:flex;justify-content:space-between;align-items:center;min-height:56px;padding:0 16px;border:1px solid #c6deee;border-radius:14px;background:#fff;font-weight:600;cursor:pointer;text-align:left}
+.sz button small{color:var(--mut);font-weight:500}
 :focus-visible{outline:3px solid rgba(47,107,69,.5);outline-offset:2px}
 @media(max-width:380px){.hero{grid-template-columns:128px 1fr;gap:12px}.ring{width:128px;height:128px}.ring b{font-size:28px}}
 </style>
@@ -167,6 +192,16 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:36px;d
     </div>
   </section>
   <p class="note" id="over" hidden></p>
+
+  <section class="drink" id="drink">
+    <div class="dh"><h2>Víz</h2><small id="wGoalT"></small></div>
+    <div class="wv2"><b id="wNow">0 dl</b><span id="wOf"></span></div>
+    <div class="wbar" id="wBar"><i></i></div>
+    <div class="wbtns" id="wBtns"></div>
+    <div class="dchips" id="dChips"></div>
+    <div class="dsum"><span id="dAll"></span><span id="dKcal"></span></div>
+    <details class="dl" id="dList"><summary id="dListS"></summary><div id="dRows"></div></details>
+  </section>
 
   <div id="meals"></div>
 
@@ -270,6 +305,19 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:36px;d
   </form>
 </div>
 
+<!-- Drink sizes -->
+<div class="sheet" id="drS" hidden>
+  <div class="scrim" data-close></div>
+  <form class="panel" id="drF" novalidate>
+    <div class="ph"><h2 id="drT"></h2><button type="button" class="ib" data-close aria-label="Bezárás">✕</button></div>
+    <p class="hint" id="drH" style="margin-top:-6px"></p>
+    <div class="sz" id="drSz"></div>
+    <label class="f" for="drQ">Egyéni mennyiség (dl)</label>
+    <div class="qty" style="margin-top:0"><input id="drQ" inputmode="decimal" placeholder="pl. 4"><button type="submit" class="btn pri">Hozzáadás</button></div>
+    <p class="err" id="drErr"></p>
+  </form>
+</div>
+
 <!-- Settings -->
 <div class="sheet" id="setS" hidden>
   <div class="scrim" data-close></div>
@@ -286,6 +334,8 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:36px;d
         <div><label class="f" for="sF" style="margin-top:0">Zsír</label><input id="sF" inputmode="numeric"></div>
       </div>
       <p class="hint" id="sMac"></p>
+      <label class="f" for="sWater">Napi vízcél (liter)</label>
+      <input id="sWater" inputmode="decimal">
     </div>
     <div class="box">
       <h3>Célkalória kiszámítása</h3>
@@ -817,6 +867,8 @@ sz|Ezersziget öntet|380|1|15|35|evőkanál|15
 sz|Tartármártás|450|1|5|47|evőkanál|15`;
 
 const POP=new Set(['Grillezett csirkemell','Rántott csirkemell','Sült csirkecomb (bőrrel)','Fehér rizs (főtt)','Fehér kenyér','Félbarna kenyér','Tészta (főtt)','Főtt burgonya','Hasábburgonya','Főtt tojás','Rántotta','Tej 2,8%','Trappista sajt','Banán','Alma','Paradicsom','Uborka','Sertéskaraj (sült)','Rántott hús (sertés)','Marhapörkölt','Gulyásleves','Zsemle','Kifli','Világos sör','Coca-Cola','Natúr joghurt','Túró (félzsíros)','Zabpehely','Vaj','Tejföl 20%','Lazac (sült)','Tonhal konzerv (sajátlében)','Bab (főtt)','Lencse (főtt)']);
+const DR={water:{n:'Víz',k:0,c:0},coffee:{n:'Kávé',k:2,c:0,h:'Fekete kávé, cukor és tej nélkül. A tejet és cukrot ételként veheted fel.',sz:[['Eszpresszó',30],['Hosszú kávé',100],['Bögre kávé',250]]},tea:{n:'Tea',k:1,c:0.2,h:'Ízesítetlen tea, cukor nélkül.',sz:[['Csésze',200],['Bögre',300],['Nagy bögre',500]]},soda:{n:'Üdítő',k:42,c:10.6,h:'Cukros üdítő (pl. kóla, Fanta, Sprite), kb. 42 kcal / 1 dl.',sz:[['Pohár',200],['Doboz',330],['Palack',500]]},zero:{n:'Zero üdítő',k:0.3,c:0,h:'Cukormentes üdítő (Zero, light), gyakorlatilag 0 kcal.',sz:[['Pohár',200],['Doboz',330],['Palack',500]]}};
+const DKEYS=['coffee','tea','soda','zero'];
 const MEALS=[['b','Reggeli'],['l','Ebéd'],['d','Vacsora'],['s','Nasi']];
 const LIQ=new Set(['it','al']);
 const FOODS=RAW.split('\n').map(l=>{const[c,n,k,p,cb,f,pn,pg]=l.split('|');return{id:'d:'+n,cat:c,name:n,k:+k,p:+p,c:+cb,f:+f,pn,pg:+pg,u:LIQ.has(c)?'ml':'g'}});
@@ -824,8 +876,8 @@ const FOODS=RAW.split('\n').map(l=>{const[c,n,k,p,cb,f,pn,pg]=l.split('|');retur
 /* ---------- Állapot ---------- */
 const pad=n=>String(n).padStart(2,'0');
 const LS='kaloria';
-const DEF={goal:2200,mp:25,mc:50,mf:25,calc:{sex:'m',age:'',h:'',w:'',act:'1.375',adj:'0'}};
-const S={log:{},custom:[],fav:[],recent:[],settings:structuredClone(DEF),lastBackup:0};
+const DEF={water:2.5,goal:2200,mp:25,mc:50,mf:25,calc:{sex:'m',age:'',h:'',w:'',act:'1.375',adj:'0'}};
+const S={drinks:{},log:{},custom:[],fav:[],recent:[],settings:structuredClone(DEF),lastBackup:0};
 let lsOK=true,cur=today(),selMeal=null,cat='all',det=null,cusEdit=null,pendRestore=null,toastT=null;
 const DLp=(window.claude&&window.claude.use)?Promise.resolve(claude.use('downloads')).catch(()=>null):Promise.resolve(null);
 
@@ -845,12 +897,12 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 function load(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j)apply(j)}catch(e){lsOK=false}}
 function apply(j){
-  S.log=j.log&&typeof j.log==='object'?j.log:{};
+  S.log=j.log&&typeof j.log==='object'?j.log:{};S.drinks=j.drinks&&typeof j.drinks==='object'?j.drinks:{};
   S.custom=Array.isArray(j.custom)?j.custom:[];S.fav=Array.isArray(j.fav)?j.fav:[];S.recent=Array.isArray(j.recent)?j.recent:[];
   S.settings={...structuredClone(DEF),...(j.settings||{})};S.settings.calc={...DEF.calc,...(S.settings.calc||{})};
   S.lastBackup=Number(j.lastBackup)||0;
 }
-function dump(){return{app:'kaloria',version:1,savedAt:Date.now(),log:S.log,custom:S.custom,fav:S.fav,recent:S.recent,settings:S.settings,lastBackup:S.lastBackup}}
+function dump(){return{app:'kaloria',version:1,savedAt:Date.now(),log:S.log,drinks:S.drinks,custom:S.custom,fav:S.fav,recent:S.recent,settings:S.settings,lastBackup:S.lastBackup}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(dump()));lsOK=true}catch(e){lsOK=false;toast('Nem sikerült menteni ezen az eszközön!')}status()}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2400)}
 const allFoods=()=>S.custom.concat(FOODS);
@@ -859,11 +911,14 @@ function ftime(ms){return new Date(ms).toLocaleString('hu-HU',{year:'numeric',mo
 
 /* ---------- Napi összesítés ---------- */
 function day(d){return S.log[d]||[]}
+function drinks(d){return S.drinks[d]||[]}
+function dtot(d){return drinks(d).reduce((a,x)=>{const t=DR[x.t]||{k:0,c:0};return{k:a.k+t.k*x.ml/100,c:a.c+t.c*x.ml/100}},{k:0,c:0})}
+function dayAll(d){const t=tot(day(d)),x=dtot(d);t.k+=x.k;t.c+=x.c;return t}
 function tot(list){return list.reduce((a,e)=>({k:a.k+e.k,p:a.p+e.p,c:a.c+e.c,f:a.f+e.f}),{k:0,p:0,c:0,f:0})}
 function defMeal(){const h=new Date().getHours();return h<10?'b':h<15?'l':h<21?'d':'s'}
 
 function render(){
-  const s=S.settings,goal=Number(s.goal)||2000,list=day(cur),t=tot(list),left=goal-t.k;
+  const s=S.settings,goal=Number(s.goal)||2000,list=day(cur),t=dayAll(cur),left=goal-t.k;
   const d=pd(cur),td=today();
   const rel=cur===td?'Ma':cur===addDay(td,-1)?'Tegnap':cur===addDay(td,1)?'Holnap':d.toLocaleDateString('hu-HU',{weekday:'long'});
   $('#dlab').innerHTML=esc(rel.charAt(0).toUpperCase()+rel.slice(1))+'<small>'+esc(d.toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'}))+'</small>';
@@ -882,12 +937,49 @@ function render(){
     const items=list.filter(e=>e.m===m),mt=tot(items);
     return `<section class="meal"><div class="mh"><h2>${n}</h2><b>${items.length?kc(mt.k)+' kcal':''}</b></div>${items.map(e=>`<button class="row" data-eid="${esc(e.id)}"><span class="n"><b>${esc(e.name)}</b><small>${esc(qtyText(e))}</small></span><span class="k">${kc(e.k)} kcal</span></button>`).join('')}<button class="add" data-meal="${m}">+ Hozzáadás: ${n.toLowerCase()}</button></section>`}).join('');
 
+  renderDrinks();
   const days=[];for(let i=6;i>=0;i--)days.push(addDay(cur,-i));
-  const vals=days.map(x=>tot(day(x)).k),mx=Math.max(...vals,goal)*1.08;
+  const vals=days.map(x=>dayAll(x).k),mx=Math.max(...vals,goal)*1.08;
   $('#week').innerHTML=`<div class="gl" style="bottom:calc(8px + 34px + ${(goal/mx)*(150-20-34)}px)"><span>cél</span></div>`+days.map((x,i)=>`<div class="wc${x===cur?' on':''}${vals[i]>goal?' ov':''}" data-d="${x}"><span class="wv">${vals[i]?kc(vals[i]):'&nbsp;'}</span><div class="wb"><i style="height:${(vals[i]/mx*100).toFixed(1)}%"></i></div><span class="wl">${esc(pd(x).toLocaleDateString('hu-HU',{weekday:'short'}).replace('.',''))}</span></div>`).join('');
   const filled=vals.filter(v=>v>0);
   $('#avg').textContent=filled.length?`Átlag a naplózott napokon: ${kc(filled.reduce((a,b)=>a+b,0)/filled.length)} kcal (${filled.length} nap)`:'Még nincs naplózott nap ebben a hétben.';
 }
+const dl=ml=>fmtN(ml/100)+' dl';
+const lit=ml=>fmtN(ml/1000)+' l';
+const glass=h=>`<svg width="22" height="${h}" viewBox="0 0 22 ${h}" fill="none"><path d="M2 2h18l-2.2 ${h-4}H4.2z" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M3.4 ${Math.round(h*.38)}h15.2l-1.6 ${h-4-Math.round(h*.38)+2}H5z" fill="#fff" opacity=".85"/></svg>`;
+function renderDrinks(){
+  const ls=drinks(cur),goal=(Number(S.settings.water)||2.5)*1000;
+  const w=ls.filter(x=>x.t==='water').reduce((a,x)=>a+x.ml,0),all=ls.reduce((a,x)=>a+x.ml,0),k=dtot(cur).k;
+  $('#wNow').textContent=w>=1000?lit(w):dl(w);
+  $('#wOf').textContent='/ '+lit(goal);
+  $('#wGoalT').textContent=w>=goal?'Napi cél teljesítve ✓':'Még '+(goal-w>=1000?lit(goal-w):dl(goal-w))+' a célig';
+  $('#wBar').classList.toggle('done',w>=goal);$('#wBar i').style.width=Math.min(w/goal*100,100)+'%';
+  const cnt=t=>ls.filter(x=>x.t===t).length;
+  $('#dChips').innerHTML=DKEYS.map(t=>`<button type="button" class="dchip" data-dt="${t}">+ ${DR[t].n}<small>${cnt(t)?cnt(t)+' db · '+dl(ls.filter(x=>x.t===t).reduce((a,x)=>a+x.ml,0)):'&nbsp;'}</small></button>`).join('');
+  $('#dAll').textContent='Összes folyadék: '+(all>=1000?lit(all):dl(all));
+  $('#dKcal').textContent=k>=1?'Italokból: '+kc(k)+' kcal':'';
+  const d=$('#dList');d.hidden=!ls.length;$('#dListS').textContent='Mai italok ('+ls.length+')';
+  $('#dRows').innerHTML=ls.slice().reverse().map(x=>`<div class="drow"><span>${esc(new Date(x.ts).toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'}))} · <b>${esc(DR[x.t]?DR[x.t].n:'')}</b> ${dl(x.ml)}${DR[x.t]&&DR[x.t].k>=1?' · '+kc(DR[x.t].k*x.ml/100)+' kcal':''}</span><button type="button" data-did="${esc(x.id)}" aria-label="Törlés">✕</button></div>`).join('');
+}
+function addDrink(t,ml){
+  S.drinks[cur]=[...drinks(cur),{id:uid(),t,ml,ts:cur===today()?Date.now():pd(cur).setHours(12)}];save();render();
+  const w=drinks(cur).filter(x=>x.t==='water').reduce((a,x)=>a+x.ml,0),goal=(Number(S.settings.water)||2.5)*1000;
+  toast(t==='water'&&w>=goal&&w-ml<goal?'Megvan a napi vízcél!':'+'+dl(ml)+' '+DR[t].n.toLowerCase());
+}
+let drType='coffee';
+function openDrink(t){
+  drType=t;const d=DR[t];$('#drT').textContent=d.n;$('#drH').textContent=d.h;$('#drQ').value='';$('#drErr').textContent='';
+  $('#drSz').innerHTML=d.sz.map(([n,ml])=>`<button type="button" data-ml="${ml}"><span>${n}</span><small>${dl(ml)}${d.k>=1?' · '+kc(d.k*ml/100)+' kcal':''}</small></button>`).join('');
+  show('#drS');
+}
+$('#wBtns').innerHTML=[[200,26],[300,32],[500,40]].map(([ml,h])=>`<button type="button" class="wbtn" data-wml="${ml}" aria-label="${ml/100} dl víz hozzáadása">${glass(h)}+ ${ml/100} dl</button>`).join('');
+$('#wBtns').onclick=e=>{const b=e.target.closest('[data-wml]');if(b)addDrink('water',+b.dataset.wml)};
+$('#dChips').onclick=e=>{const b=e.target.closest('[data-dt]');if(b)openDrink(b.dataset.dt)};
+$('#dRows').onclick=e=>{const b=e.target.closest('[data-did]');if(!b)return;
+  if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Törlöd?';return}
+  S.drinks[cur]=drinks(cur).filter(x=>x.id!==b.dataset.did);if(!S.drinks[cur].length)delete S.drinks[cur];save();render();$('#dList').open=true;toast('Törölve')};
+$('#drSz').onclick=e=>{const b=e.target.closest('[data-ml]');if(!b)return;hideOne('#drS');addDrink(drType,+b.dataset.ml)};
+$('#drF').onsubmit=e=>{e.preventDefault();const q=dec($('#drQ').value);if(!(q>0&&q<=30)){$('#drErr').textContent='Adj meg 0 és 30 dl közötti mennyiséget.';return}hideOne('#drS');addDrink(drType,Math.round(q*100))};
 function qtyText(e){
   if(e.quick)return 'gyors kalória';
   const u=e.unit||'g';
@@ -895,7 +987,7 @@ function qtyText(e){
   return r0(e.g)+' '+u;
 }
 function status(){
-  const lb=S.lastBackup,has=Object.keys(S.log).length>0;
+  const lb=S.lastBackup,has=Object.keys(S.log).length+Object.keys(S.drinks).length>0;
   $('#st').textContent=!lsOK?'Figyelem: itt nem lehet helyben menteni. Nyisd meg böngészőben.':'Az adatok ezen az eszközön tárolódnak.'+(has?(lb?' Utolsó mentés: '+ftime(lb)+'.':' Még nem készült biztonsági mentés.'):'');
   $('#bkInfo').textContent=lb?'Utolsó mentés: '+ftime(lb):'Még nem készült mentés.';
 }
@@ -974,7 +1066,7 @@ function drawCusList(){
 
 /* ---------- Beállítások ---------- */
 function openSet(){
-  const s=S.settings;$('#sGoal').value=s.goal;$('#sP').value=s.mp;$('#sC').value=s.mc;$('#sF').value=s.mf;macHint();
+  const s=S.settings;$('#sGoal').value=s.goal;$('#sWater').value=fmtN(Number(s.water)||2.5);$('#sP').value=s.mp;$('#sC').value=s.mc;$('#sF').value=s.mf;macHint();
   const c=s.calc;$('#kAge').value=c.age;$('#kH').value=c.h;$('#kW').value=c.w;$('#kAct').value=c.act;
   pressed('#kSex',c.sex);pressed('#kGoal',c.adj);calcK();drawCusList();$('#sErr').textContent='';$('#bkAsk').hidden=true;status();show('#setS');
 }
@@ -1087,7 +1179,8 @@ $('#setF').onsubmit=e=>{
   const g=Math.round(dec($('#sGoal').value)),mp=Math.round(dec($('#sP').value)),mc=Math.round(dec($('#sC').value)),mf=Math.round(dec($('#sF').value));
   if(!(g>=800&&g<=8000)){$('#sErr').textContent='A napi cél 800 és 8000 kcal között legyen.';return}
   if([mp,mc,mf].some(x=>!(x>=0))||mp+mc+mf!==100){$('#sErr').textContent='A makrók összege 100% legyen.';return}
-  S.settings={goal:g,mp,mc,mf,calc:{sex:val('#kSex')||'m',age:$('#kAge').value,h:$('#kH').value,w:$('#kW').value,act:$('#kAct').value,adj:val('#kGoal')||'0'}};
+  const water=dec($('#sWater').value);if(!(water>=0.5&&water<=6)){$('#sErr').textContent='A vízcél 0,5 és 6 liter között legyen.';return}
+  S.settings={water,goal:g,mp,mc,mf,calc:{sex:val('#kSex')||'m',age:$('#kAge').value,h:$('#kH').value,w:$('#kW').value,act:$('#kAct').value,adj:val('#kGoal')||'0'}};
   save();hideAll();render();toast('Beállítások mentve');
 };
 
@@ -1114,7 +1207,7 @@ $('#bkYes').onclick=()=>{if(!pendRestore)return;apply(pendRestore);if(!S.lastBac
 load();render();status();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{})}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur!==today()&&!day(cur).length){cur=today();render()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur!==today()&&!day(cur).length&&!drinks(cur).length){cur=today();render()}});
 }
 </script>
 </body>
