@@ -162,6 +162,26 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:36px;d
 .sz{display:grid;gap:8px;margin-top:12px}
 .sz button{display:flex;justify-content:space-between;align-items:center;min-height:56px;padding:0 16px;border:1px solid #c6deee;border-radius:14px;background:#fff;font-weight:600;cursor:pointer;text-align:left}
 .sz button small{color:var(--mut);font-weight:500}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e9e4d8;padding:4px;border-radius:14px;margin:6px 0 8px}
+.tabs button{border:0;background:none;border-radius:10px;min-height:42px;font-weight:600;color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--tom)}
+.dot[hidden]{display:none}
+.remind{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:10px;padding:12px 14px;border:1px solid #ecd28f;border-radius:14px;background:#fdf3d6;color:#6b4d06;font-weight:600;font-size:14px;text-align:left;cursor:pointer}
+.remind span:last-child{white-space:nowrap;color:#9a6c00}
+.bhero{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-top:6px}
+.bhero .big{margin-top:4px}
+.bgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.bgrid div{background:#f3efe5;border-radius:12px;padding:8px 10px}
+.bgrid b{display:block;font:700 18px 'Bricolage Grotesque',sans-serif;font-variant-numeric:tabular-nums}
+.bgrid small{font-size:12px;color:var(--mut)}
+.up{color:var(--tom)}.down{color:var(--green)}
+.bacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.need{background:var(--green2);border-radius:var(--r);padding:14px;margin-top:14px}
+.need .big{font-size:38px;color:var(--green)}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px;margin-top:10px}
+.chart svg{display:block;width:100%;height:auto}
+.hl .crow{padding:10px 0}
 :focus-visible{outline:3px solid rgba(47,107,69,.5);outline-offset:2px}
 @media(max-width:380px){.hero{grid-template-columns:128px 1fr;gap:12px}.ring{width:128px;height:128px}.ring b{font-size:28px}}
 </style>
@@ -172,6 +192,12 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:36px;d
     <h1>Kalória<span>.</span></h1>
     <button class="ib" id="gear" aria-label="Beállítások"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </header>
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="food" aria-selected="true">Étkezés</button>
+    <button type="button" role="tab" data-tab="body" aria-selected="false">Testsúly <span class="dot" id="tabDot" hidden></span></button>
+  </nav>
+  <div id="remFood"></div>
+  <main id="vFood">
   <nav class="dnav">
     <button id="prev" aria-label="Előző nap">‹</button>
     <div id="dlab" role="button" tabindex="0" title="Ugrás a mai napra"></div>
@@ -210,6 +236,38 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:36px;d
     <div class="week" id="week"></div>
     <p class="avg" id="avg"></p>
   </section>
+  </main>
+
+  <main id="vBody" hidden>
+    <div id="remBody"></div>
+    <section class="bhero">
+      <span class="lab">Jelenlegi testsúly</span>
+      <div class="big" id="bNow">–</div>
+      <div class="hint" id="bWhen"></div>
+      <div class="bgrid">
+        <div><small>Előző óta</small><b id="bDiff">–</b></div>
+        <div><small>Kezdés óta</small><b id="bTot">–</b></div>
+        <div><small>Haskörfogat</small><b id="bWaist">–</b></div>
+      </div>
+      <div class="bacts">
+        <button type="button" class="btn pri" id="addW">+ Heti súly</button>
+        <button type="button" class="btn" id="addWa">+ Haskörfogat</button>
+      </div>
+    </section>
+    <section class="need" id="need"></section>
+    <section class="sec">
+      <h2>Testsúly alakulása</h2>
+      <div class="chart" id="wChart"></div>
+    </section>
+    <section class="sec">
+      <h2>Haskörfogat alakulása</h2>
+      <div class="chart" id="waChart"></div>
+    </section>
+    <section class="sec hl">
+      <h2>Bejegyzések</h2>
+      <div class="box" style="margin-top:0" id="bList"></div>
+    </section>
+  </main>
   <p class="st" id="st"></p>
 </div>
 
@@ -305,6 +363,21 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:36px;d
   </form>
 </div>
 
+<!-- Body measurement -->
+<div class="sheet" id="bmS" hidden>
+  <div class="scrim" data-close></div>
+  <form class="panel" id="bmF" novalidate>
+    <div class="ph"><h2 id="bmT"></h2><button type="button" class="ib" data-close aria-label="Bezárás">✕</button></div>
+    <p class="hint" id="bmH" style="margin-top:-6px"></p>
+    <div class="g2">
+      <div><label class="f" for="bmV" id="bmL"></label><input id="bmV" inputmode="decimal" style="font:700 24px 'Bricolage Grotesque',sans-serif"></div>
+      <div><label class="f" for="bmD">Dátum</label><input id="bmD" type="date"></div>
+    </div>
+    <p class="err" id="bmErr"></p>
+    <div class="acts"><button type="button" class="btn dan" id="bmDel">Törlés</button><button type="submit" class="btn pri">Mentés</button></div>
+  </form>
+</div>
+
 <!-- Drink sizes -->
 <div class="sheet" id="drS" hidden>
   <div class="scrim" data-close></div>
@@ -358,6 +431,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:36px;d
       <label class="f">Cél</label>
       <div class="seg three" id="kGoal"><button type="button" data-v="-500">Fogyás</button><button type="button" data-v="0">Tartás</button><button type="button" data-v="300">Tömegnövelés</button></div>
       <div class="calc" id="kOut">Töltsd ki az adatokat.</div>
+      <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;cursor:pointer"><input type="checkbox" id="kAuto" style="width:20px;height:20px;flex:none;margin-top:2px"> <span>Új testsúly rögzítésekor a napi célt automatikusan újraszámolja (a fenti adatokkal és a legfrissebb súllyal)</span></label>
       <div class="acts" style="margin-top:10px"><button type="button" class="btn" id="kUse" disabled>Beállítom napi célnak</button></div>
     </div>
     <p class="err" id="sErr"></p>
@@ -876,8 +950,8 @@ const FOODS=RAW.split('\n').map(l=>{const[c,n,k,p,cb,f,pn,pg]=l.split('|');retur
 /* ---------- Állapot ---------- */
 const pad=n=>String(n).padStart(2,'0');
 const LS='kaloria';
-const DEF={water:2.5,goal:2200,mp:25,mc:50,mf:25,calc:{sex:'m',age:'',h:'',w:'',act:'1.375',adj:'0'}};
-const S={drinks:{},log:{},custom:[],fav:[],recent:[],settings:structuredClone(DEF),lastBackup:0};
+const DEF={auto:true,water:2.5,goal:2200,mp:25,mc:50,mf:25,calc:{sex:'m',age:'',h:'',w:'',act:'1.375',adj:'0'}};
+const S={body:{w:[],waist:[]},drinks:{},log:{},custom:[],fav:[],recent:[],settings:structuredClone(DEF),lastBackup:0};
 let lsOK=true,cur=today(),selMeal=null,cat='all',det=null,cusEdit=null,pendRestore=null,toastT=null;
 const DLp=(window.claude&&window.claude.use)?Promise.resolve(claude.use('downloads')).catch(()=>null):Promise.resolve(null);
 
@@ -897,12 +971,12 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 function load(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j)apply(j)}catch(e){lsOK=false}}
 function apply(j){
-  S.log=j.log&&typeof j.log==='object'?j.log:{};S.drinks=j.drinks&&typeof j.drinks==='object'?j.drinks:{};
+  S.log=j.log&&typeof j.log==='object'?j.log:{};S.drinks=j.drinks&&typeof j.drinks==='object'?j.drinks:{};S.body={w:Array.isArray(j.body&&j.body.w)?j.body.w:[],waist:Array.isArray(j.body&&j.body.waist)?j.body.waist:[]};
   S.custom=Array.isArray(j.custom)?j.custom:[];S.fav=Array.isArray(j.fav)?j.fav:[];S.recent=Array.isArray(j.recent)?j.recent:[];
   S.settings={...structuredClone(DEF),...(j.settings||{})};S.settings.calc={...DEF.calc,...(S.settings.calc||{})};
   S.lastBackup=Number(j.lastBackup)||0;
 }
-function dump(){return{app:'kaloria',version:1,savedAt:Date.now(),log:S.log,drinks:S.drinks,custom:S.custom,fav:S.fav,recent:S.recent,settings:S.settings,lastBackup:S.lastBackup}}
+function dump(){return{app:'kaloria',version:1,savedAt:Date.now(),log:S.log,drinks:S.drinks,body:S.body,custom:S.custom,fav:S.fav,recent:S.recent,settings:S.settings,lastBackup:S.lastBackup}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(dump()));lsOK=true}catch(e){lsOK=false;toast('Nem sikerült menteni ezen az eszközön!')}status()}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2400)}
 const allFoods=()=>S.custom.concat(FOODS);
@@ -937,7 +1011,7 @@ function render(){
     const items=list.filter(e=>e.m===m),mt=tot(items);
     return `<section class="meal"><div class="mh"><h2>${n}</h2><b>${items.length?kc(mt.k)+' kcal':''}</b></div>${items.map(e=>`<button class="row" data-eid="${esc(e.id)}"><span class="n"><b>${esc(e.name)}</b><small>${esc(qtyText(e))}</small></span><span class="k">${kc(e.k)} kcal</span></button>`).join('')}<button class="add" data-meal="${m}">+ Hozzáadás: ${n.toLowerCase()}</button></section>`}).join('');
 
-  renderDrinks();
+  renderDrinks();renderBody();
   const days=[];for(let i=6;i>=0;i--)days.push(addDay(cur,-i));
   const vals=days.map(x=>dayAll(x).k),mx=Math.max(...vals,goal)*1.08;
   $('#week').innerHTML=`<div class="gl" style="bottom:calc(8px + 34px + ${(goal/mx)*(150-20-34)}px)"><span>cél</span></div>`+days.map((x,i)=>`<div class="wc${x===cur?' on':''}${vals[i]>goal?' ov':''}" data-d="${x}"><span class="wv">${vals[i]?kc(vals[i]):'&nbsp;'}</span><div class="wb"><i style="height:${(vals[i]/mx*100).toFixed(1)}%"></i></div><span class="wl">${esc(pd(x).toLocaleDateString('hu-HU',{weekday:'short'}).replace('.',''))}</span></div>`).join('');
@@ -980,6 +1054,67 @@ $('#dRows').onclick=e=>{const b=e.target.closest('[data-did]');if(!b)return;
   S.drinks[cur]=drinks(cur).filter(x=>x.id!==b.dataset.did);if(!S.drinks[cur].length)delete S.drinks[cur];save();render();$('#dList').open=true;toast('Törölve')};
 $('#drSz').onclick=e=>{const b=e.target.closest('[data-ml]');if(!b)return;hideOne('#drS');addDrink(drType,+b.dataset.ml)};
 $('#drF').onsubmit=e=>{e.preventDefault();const q=dec($('#drQ').value);if(!(q>0&&q<=30)){$('#drErr').textContent='Adj meg 0 és 30 dl közötti mennyiséget.';return}hideOne('#drS');addDrink(drType,Math.round(q*100))};
+/* ---------- Testsúly ---------- */
+const byDate=a=>a.slice().sort((x,y)=>x.d.localeCompare(y.d));
+const daysSince=d=>Math.round((pd(today())-pd(d))/864e5);
+const ago=n=>n===0?'ma':n===1?'tegnap':n+' napja';
+function dueW(){const a=byDate(S.body.w);return!a.length||daysSince(a[a.length-1].d)>=7}
+function dueWa(){const a=byDate(S.body.waist);return!a.length||daysSince(a[a.length-1].d)>=28}
+function remHTML(){
+  const w=byDate(S.body.w),wa=byDate(S.body.waist);let h='';
+  if(dueW())h+=`<button type="button" class="remind" data-bm="w"><span>⚖️ Vezesd fel a heti testsúlyodat!${w.length?' Utoljára '+ago(daysSince(w[w.length-1].d))+'.':''}</span><span>Felvezetem →</span></button>`;
+  if(dueWa())h+=`<button type="button" class="remind" data-bm="waist"><span>📏 Mérd meg a havi haskörfogatodat!${wa.length?' Utoljára '+ago(daysSince(wa[wa.length-1].d))+'.':''}</span><span>Felvezetem →</span></button>`;
+  return h;
+}
+const fkg=n=>fmtN(n)+' kg',fcm=n=>fmtN(n)+' cm';
+const sgn=(n,u)=>(n>0?'+':n<0?'−':'±')+fmtN(Math.abs(n))+' '+u;
+function lineChart(arr,key,unit){
+  if(!arr.length)return `<p class="empty" style="padding:8px">Még nincs adat.</p>`;
+  const W=340,H=150,pl=36,pr=10,pt=12,pb=24,vs=arr.map(x=>x[key]);
+  let lo=Math.min(...vs),hi=Math.max(...vs);if(hi-lo<2){lo-=1;hi+=1}const padv=(hi-lo)*.12;lo-=padv;hi+=padv;
+  const t0=pd(arr[0].d).getTime(),t1=pd(arr[arr.length-1].d).getTime(),span=Math.max(t1-t0,1);
+  const X=d=>arr.length===1?(pl+W-pr)/2:pl+(pd(d).getTime()-t0)/span*(W-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+  const pts=arr.map(x=>[X(x.d),Y(x[key])]);
+  const grid=[hi-padv,(hi+lo)/2,lo+padv].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ece6d8"/><text x="${pl-5}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="#6c7469">${fmtN(v)}</text>`).join('');
+  const lab=d=>pd(d).toLocaleDateString('hu-HU',{month:'short',day:'numeric'});
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${unit} grafikon">${grid}<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--card)" stroke="var(--green)" stroke-width="2"/>`).join('')}<text x="${pl}" y="${H-6}" font-size="10" fill="#6c7469">${lab(arr[0].d)}</text>${arr.length>1?`<text x="${W-pr}" y="${H-6}" font-size="10" fill="#6c7469" text-anchor="end">${lab(arr[arr.length-1].d)}</text>`:''}</svg>`;
+}
+function renderBody(){
+  const w=byDate(S.body.w),wa=byDate(S.body.waist),s=S.settings,c=s.calc;
+  const rem=remHTML();$('#remBody').innerHTML=rem;$('#remFood').innerHTML=tab==='food'?rem:'';$('#tabDot').hidden=!rem;
+  const last=w[w.length-1],prev=w[w.length-2],first=w[0];
+  $('#bNow').textContent=last?fkg(last.kg):'–';
+  $('#bWhen').textContent=last?'Mérve: '+pd(last.d).toLocaleDateString('hu-HU',{month:'long',day:'numeric'})+(c.h?` · BMI ${fmtN(last.kg/((dec(c.h)/100)**2))}`:''):'Még nincs rögzített súly.';
+  const dd=(el,v,u)=>{el.textContent=v==null?'–':sgn(v,u);el.className=v>0?'up':v<0?'down':''};
+  dd($('#bDiff'),prev?r1(last.kg-prev.kg):null,'kg');dd($('#bTot'),w.length>1?r1(last.kg-first.kg):null,'kg');
+  $('#bWaist').textContent=wa.length?fcm(wa[wa.length-1].cm):'–';$('#bWaist').className='';
+  const g=Number(s.goal)||2000,r=calcGoal(c),gl={'-500':'fogyás','0':'tartás','300':'tömegnövelés'}[String(c.adj)]||'';
+  $('#need').innerHTML=`<span class="lab">Kalóriaszükséglet${r?' '+esc(fkg(dec(c.w)))+' testsúllyal':''}</span><div class="big">${kc(g)} kcal <span style="font-size:18px;color:var(--mut)">/ nap</span></div><div style="font:700 20px 'Bricolage Grotesque',sans-serif;margin-top:4px">${kc(g*7)} kcal / hét</div><p class="hint">${r?(s.auto!==false?'Minden új súly rögzítésekor automatikusan frissül'+(gl?' ('+gl+')':'')+'.':'Az automatikus frissítés ki van kapcsolva a Beállításokban.'):'Az automatikus frissítéshez add meg a Beállításokban a nemed, korod, magasságod és aktivitásod.'}</p>${r?'':'<button type="button" class="lnk" id="toSet">Beállítások megnyitása →</button>'}`;
+  $('#wChart').innerHTML=lineChart(w,'kg','Testsúly');$('#waChart').innerHTML=lineChart(wa,'cm','Haskörfogat');
+  const all=w.map(x=>({...x,k:'w'})).concat(wa.map(x=>({...x,k:'waist'}))).sort((a,b)=>b.d.localeCompare(a.d));
+  $('#bList').innerHTML=all.length?all.map(x=>`<div class="crow"><span><b>${x.k==='w'?fkg(x.kg):fcm(x.cm)}</b> <small>${x.k==='w'?'testsúly':'haskörfogat'}</small><br><small>${esc(pd(x.d).toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'}))}</small></span><button type="button" class="lnk" data-bk="${x.k}" data-bid="${esc(x.id)}">Szerkesztés</button></div>`).join(''):'<p class="hint">Még nincs bejegyzés.</p>';
+}
+let bmKind='w',bmEdit=null;
+function openBM(kind,entry){
+  bmKind=kind;bmEdit=entry||null;
+  $('#bmT').textContent=kind==='w'?'Heti testsúly':'Havi haskörfogat';
+  $('#bmH').textContent=kind==='w'?'Mindig ugyanakkor mérj, pl. reggel, ébredés után, mosdó után, evés előtt.':'Köldökmagasságban mérd, kilégzés után, a mérőszalagot nem megfeszítve.';
+  $('#bmL').textContent=kind==='w'?'Testsúly (kg)':'Haskörfogat (cm)';
+  const arr=byDate(kind==='w'?S.body.w:S.body.waist),last=arr[arr.length-1];
+  $('#bmV').value=entry?fmtN(kind==='w'?entry.kg:entry.cm):'';$('#bmV').placeholder=last?fmtN(kind==='w'?last.kg:last.cm):(kind==='w'?'pl. 85,4':'pl. 92');
+  $('#bmD').value=entry?entry.d:today();
+  const d=$('#bmDel');d.hidden=!entry;d.textContent='Törlés';delete d.dataset.armed;$('#bmErr').textContent='';
+  show('#bmS');setTimeout(()=>$('#bmV').focus(),60);
+}
+function autoGoal(){
+  const s=S.settings,w=byDate(S.body.w),last=w[w.length-1];if(!last||s.auto===false)return null;
+  const c={...s.calc,w:String(last.kg).replace('.',',')},r=calcGoal(c);if(!r)return null;
+  const old=s.goal;S.settings={...s,calc:c,goal:r.res};return r.res!==old?r.res:null;
+}
+let tab=location.hash==='#testsuly'?'body':'food';
+function setTab(t){tab=t;for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',String(b.dataset.tab===t));
+  $('#vFood').hidden=t!=='food';$('#vBody').hidden=t!=='body';$('#fab').hidden=t!=='food';
+  try{history.replaceState(null,'',t==='body'?'#testsuly':'#')}catch(e){}render();window.scrollTo(0,0)}
 function qtyText(e){
   if(e.quick)return 'gyors kalória';
   const u=e.unit||'g';
@@ -987,7 +1122,7 @@ function qtyText(e){
   return r0(e.g)+' '+u;
 }
 function status(){
-  const lb=S.lastBackup,has=Object.keys(S.log).length+Object.keys(S.drinks).length>0;
+  const lb=S.lastBackup,has=Object.keys(S.log).length+Object.keys(S.drinks).length+S.body.w.length>0;
   $('#st').textContent=!lsOK?'Figyelem: itt nem lehet helyben menteni. Nyisd meg böngészőben.':'Az adatok ezen az eszközön tárolódnak.'+(has?(lb?' Utolsó mentés: '+ftime(lb)+'.':' Még nem készült biztonsági mentés.'):'');
   $('#bkInfo').textContent=lb?'Utolsó mentés: '+ftime(lb):'Még nem készült mentés.';
 }
@@ -1067,7 +1202,7 @@ function drawCusList(){
 /* ---------- Beállítások ---------- */
 function openSet(){
   const s=S.settings;$('#sGoal').value=s.goal;$('#sWater').value=fmtN(Number(s.water)||2.5);$('#sP').value=s.mp;$('#sC').value=s.mc;$('#sF').value=s.mf;macHint();
-  const c=s.calc;$('#kAge').value=c.age;$('#kH').value=c.h;$('#kW').value=c.w;$('#kAct').value=c.act;
+  $('#kAuto').checked=s.auto!==false;const c=s.calc;$('#kAge').value=c.age;$('#kH').value=c.h;$('#kW').value=c.w;$('#kAct').value=c.act;
   pressed('#kSex',c.sex);pressed('#kGoal',c.adj);calcK();drawCusList();$('#sErr').textContent='';$('#bkAsk').hidden=true;status();show('#setS');
 }
 function pressed(sel,v){for(const b of document.querySelectorAll(sel+' button'))b.setAttribute('aria-pressed',String(b.dataset.v===String(v)))}
@@ -1075,13 +1210,19 @@ function val(sel){const b=document.querySelector(sel+' button[aria-pressed=true]
 function macHint(){const sum=(+$('#sP').value||0)+(+$('#sC').value||0)+(+$('#sF').value||0),g=+$('#sGoal').value||0;
   $('#sMac').textContent=sum!==100?`Összesen ${sum}%, 100% legyen.`:`Napi cél: fehérje ${r0(g*$('#sP').value/400)} g, szénhidrát ${r0(g*$('#sC').value/400)} g, zsír ${r0(g*$('#sF').value/900)} g.`}
 let calcRes=0;
+function calcGoal(c){
+  const age=dec(c.age),h=dec(c.h),w=dec(c.w),act=dec(c.act)||1.375,adj=dec(c.adj||'0')||0;
+  if(!(age>=14&&age<=100&&h>=120&&h<=230&&w>=35&&w<=300))return null;
+  const bmr=10*w+6.25*h-5*age+(c.sex==='f'?-161:5),tdee=bmr*act;
+  let res=Math.round((tdee+adj)/10)*10;const min=c.sex==='f'?1200:1500;const floor=res<min;if(floor)res=min;
+  return{bmr,tdee,res,floor};
+}
 function calcK(){
-  const age=dec($('#kAge').value),h=dec($('#kH').value),w=dec($('#kW').value),sex=val('#kSex'),act=dec($('#kAct').value),adj=dec(val('#kGoal')||'0');
-  if(!(age>=14&&age<=100&&h>=120&&h<=230&&w>=35&&w<=300)){$('#kOut').textContent='Töltsd ki a kort, magasságot és testsúlyt.';$('#kUse').disabled=true;calcRes=0;return}
-  const bmr=10*w+6.25*h-5*age+(sex==='f'?-161:5),tdee=bmr*act;
-  let res=Math.round((tdee+adj)/10)*10;const min=sex==='f'?1200:1500;const floor=res<min;if(floor)res=min;
+  const r=calcGoal({age:$('#kAge').value,h:$('#kH').value,w:$('#kW').value,sex:val('#kSex'),act:$('#kAct').value,adj:val('#kGoal')||'0'});
+  if(!r){$('#kOut').textContent='Töltsd ki a kort, magasságot és testsúlyt.';$('#kUse').disabled=true;calcRes=0;return}
+  const{bmr,tdee,res,floor}=r;
   calcRes=res;$('#kUse').disabled=false;
-  $('#kOut').innerHTML=`Alapanyagcsere: ${kc(bmr)} kcal · napi szükséglet: ${kc(tdee)} kcal<br>Javasolt napi cél: <b>${kc(res)} kcal</b>${floor?'<br>Ennél kevesebbet orvosi felügyelet nélkül nem javaslunk.':''}`;
+  $('#kOut').innerHTML=`Alapanyagcsere: ${kc(bmr)} kcal · napi szükséglet: ${kc(tdee)} kcal<br>Javasolt napi cél: <b>${kc(res)} kcal</b> (heti ${kc(res*7)} kcal)${floor?'<br>Ennél kevesebbet orvosi felügyelet nélkül nem javaslunk.':''}`;
 }
 
 /* ---------- Események ---------- */
@@ -1168,6 +1309,23 @@ $('#qkF').onsubmit=e=>{
   S.log[cur]=list;save();hideOne('#qkS');hideOne('#addS');render();toast(qkEdit?'Módosítva':kc(k)+' kcal hozzáadva');
 };
 
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)};
+document.addEventListener('click',e=>{const r=e.target.closest('[data-bm]');if(r)openBM(r.dataset.bm);if(e.target.closest('#toSet'))openSet()});
+$('#addW').onclick=()=>openBM('w');$('#addWa').onclick=()=>openBM('waist');
+$('#bList').onclick=e=>{const b=e.target.closest('[data-bid]');if(!b)return;const k=b.dataset.bk,x=(k==='w'?S.body.w:S.body.waist).find(y=>y.id===b.dataset.bid);if(x)openBM(k,x)};
+$('#bmF').onsubmit=e=>{
+  e.preventDefault();
+  const v=dec($('#bmV').value),d=$('#bmD').value||today(),isW=bmKind==='w';
+  if(isW&&!(v>=30&&v<=300)){$('#bmErr').textContent='Adj meg 30 és 300 kg közötti értéket.';return}
+  if(!isW&&!(v>=40&&v<=250)){$('#bmErr').textContent='Adj meg 40 és 250 cm közötti értéket.';return}
+  if(d>today()){$('#bmErr').textContent='Jövőbeli dátum nem adható meg.';return}
+  const key=isW?'w':'waist';let arr=S.body[key].filter(x=>!(bmEdit&&x.id===bmEdit.id)&&x.d!==d);
+  arr.push(isW?{id:bmEdit?bmEdit.id:uid(),d,kg:r1(v)}:{id:bmEdit?bmEdit.id:uid(),d,cm:r1(v)});S.body[key]=byDate(arr);
+  const ng=isW?autoGoal():null;save();hideOne('#bmS');render();
+  toast(ng?`Mentve. Új napi cél: ${kc(ng)} kcal (heti ${kc(ng*7)})`:'Mentve');
+};
+$('#bmDel').onclick=e=>{const b=e.currentTarget;if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Biztosan törlöd?';return}
+  const key=bmKind==='w'?'w':'waist';S.body[key]=S.body[key].filter(x=>x.id!==bmEdit.id);if(bmKind==='w')autoGoal();save();hideOne('#bmS');render();toast('Törölve')};
 $('#gear').onclick=openSet;
 for(const id of ['#sGoal','#sP','#sC','#sF'])$(id).addEventListener('input',macHint);
 for(const id of ['#kAge','#kH','#kW','#kAct'])$(id).addEventListener('input',calcK);
@@ -1180,7 +1338,7 @@ $('#setF').onsubmit=e=>{
   if(!(g>=800&&g<=8000)){$('#sErr').textContent='A napi cél 800 és 8000 kcal között legyen.';return}
   if([mp,mc,mf].some(x=>!(x>=0))||mp+mc+mf!==100){$('#sErr').textContent='A makrók összege 100% legyen.';return}
   const water=dec($('#sWater').value);if(!(water>=0.5&&water<=6)){$('#sErr').textContent='A vízcél 0,5 és 6 liter között legyen.';return}
-  S.settings={water,goal:g,mp,mc,mf,calc:{sex:val('#kSex')||'m',age:$('#kAge').value,h:$('#kH').value,w:$('#kW').value,act:$('#kAct').value,adj:val('#kGoal')||'0'}};
+  S.settings={auto:$('#kAuto').checked,water,goal:g,mp,mc,mf,calc:{sex:val('#kSex')||'m',age:$('#kAge').value,h:$('#kH').value,w:$('#kW').value,act:$('#kAct').value,adj:val('#kGoal')||'0'}};
   save();hideAll();render();toast('Beállítások mentve');
 };
 
@@ -1204,7 +1362,7 @@ $('#bkPaste').onclick=()=>{const j=parseBk($('#bkText').value.trim());if(!j){toa
 $('#bkNo').onclick=()=>{pendRestore=null;$('#bkAsk').hidden=true};
 $('#bkYes').onclick=()=>{if(!pendRestore)return;apply(pendRestore);if(!S.lastBackup)S.lastBackup=Number(pendRestore.savedAt)||Date.now();pendRestore=null;$('#bkText').value='';save();hideAll();render();toast('Adatok visszaállítva')};
 
-load();render();status();
+load();setTab(tab);status();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur!==today()&&!day(cur).length&&!drinks(cur).length){cur=today();render()}});
