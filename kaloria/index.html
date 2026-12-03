@@ -469,7 +469,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:36px;d
 <script>
 {
 /* ---------- Ételadatbázis: kategória|név|kcal|fehérje|szénhidrát|zsír (100 g / 100 ml)|adag neve|adag g ---------- */
-const CATS={pk:'Pékáru',kg:'Köretek, gabona',hu:'Hús',fv:'Felvágott',ha:'Hal',te:'Tejtermék, sajt',to:'Tojás',zo:'Zöldség',gy:'Gyümölcs',mg:'Hüvelyes, magvak',mf:'Főételek, levesek',ge:'Gyorsétterem',es:'Édesség, snack',re:'Reggeli, müzli',it:'Ital',al:'Alkohol',sz:'Szósz, zsiradék'};
+const CATS={pk:'Pékáru',kg:'Köretek, gabona',hu:'Hús',fv:'Felvágott',ha:'Hal',te:'Tejtermék, sajt',to:'Tojás',zo:'Zöldség',gy:'Gyümölcs',mg:'Hüvelyes, magvak',mf:'Főételek, levesek',ge:'Gyorsétterem',es:'Édesség, snack',re:'Reggeli, müzli',it:'Ital',al:'Alkohol',sz:'Szósz, zsiradék',mc:"McDonald's",bk:'Burger King',kf:'KFC',fp:'Félegyházi Pékség',li:'Lidl pékség'};
 const RAW=`pk|Fehér kenyér|265|8.5|50|3|szelet|30
 pk|Félbarna kenyér|250|8.5|47|2.5|szelet|30
 pk|Barna kenyér|245|9|44|3|szelet|30
@@ -822,7 +822,6 @@ mf|Mákos guba|260|8|35|10|adag|250
 ge|Hamburger|250|12|30|9|db|110
 ge|Sajtburger|265|14|28|11|db|120
 ge|Dupla sajtburger|270|16|22|13|db|165
-ge|Big Mac|245|12|20|13|db|215
 ge|Csirkeburger|250|12|28|10|db|150
 ge|Gyros pitában|220|11|20|11|db|350
 ge|Gyros tál (hasábbal)|200|10|17|10|adag|500
@@ -938,14 +937,305 @@ sz|Pesto|430|5|6|43|evőkanál|15
 sz|Paradicsomszósz|45|1.5|8|1|adag|100
 sz|Fokhagymás öntet|140|3|5|12|evőkanál|15
 sz|Ezersziget öntet|380|1|15|35|evőkanál|15
-sz|Tartármártás|450|1|5|47|evőkanál|15`;
+sz|Tartármártás|450|1|5|47|evőkanál|15
+fp|Diós beigli|440|8.3|47.2|23.6|szelet|50
+fp|Diós-aszalt áfonyás beigli|403|7.5|52.5|17.5|szelet|50
+fp|Mákos beigli|412|8.7|50.7|18.4|szelet|50
+fp|Mákos-aszalt szilvás beigli|380|7.7|49.9|16.2|szelet|50
+fp|Baszk sajttorta|260|6.4|22.3|15.7|db|220
+fp|Isler|466|6.1|66|19.1|db|120
+fp|Linzer karika|463|7.2|64.7|18.7|db|100
+fp|Apró baconos|443|8.5|30.5|31.2|db|25
+fp|Apró barackos|385|5.6|47.6|18.5|db|25
+fp|Apró belga csokis|425|6.9|46.4|23.1|db|25
+fp|Apró kókuszos|386|6.2|38.8|22.9|db|25
+fp|Apró mákos-gubás|378|7.3|39.9|20.7|db|25
+fp|Apró pizzás csiga|345|6.2|35.1|19.6|db|25
+fp|Apró sajtos grissini|366|9.2|33.3|21.3|db|25
+fp|Apró szilvás, túrós tésztában|295|8.9|40.5|10.2|db|25
+fp|Apró sós ricottás burek|344|8.8|27.8|21.6|db|25
+fp|Császárzsemle – helyben sütött|292|3.4|53.8|4|db|65
+fp|Félegyházi kifli – helyben sütött|330|10.6|60.3|4.3|db|80
+fp|Kornspitz kifli – helyben sütött|256|8.7|44.5|2.8|db|65
+fp|Lekváros táska – helyben sütött|371|5.6|19.1|16.4|db|120
+fp|Sajtos rúd – helyben sütött|440|8.6|37.7|27.8|db|100
+fp|Túrós batyu – helyben sütött|334|6.9|37.5|16.9|db|120
+fp|Fonott kalács|340|9|58.9|7.2|szelet|40
+fp|Kakaós kalács|362|7.6|59.9|9.3|szelet|40
+fp|Fehér kenyér|263|10|52.2|1|szelet|30
+fp|Francia kovászos bagett|240|8.5|48.9|0.7|szelet|40
+fp|Félbarna kenyér|263|10.1|52.2|1|szelet|30
+fp|FélegyHázi cipó|247|9.2|49.2|0.9|szelet|30
+fp|Kovászos bagett olajbogyóval és szárított paradicsommal|238|8.4|47.1|1.4|szelet|40
+fp|Kovászos házi kenyér|263|10.4|51.8|1.1|szelet|30
+fp|Kunsági Betyár cipó|259|9.5|50.4|1.5|szelet|30
+fp|Kunsági rozskenyér|244|9.2|47.9|1.4|szelet|30
+fp|Magvas kenyér|268.7|10.2|47|3.7|szelet|30
+fp|Rozsos cipó|257|9.9|50.5|1.2|szelet|30
+fp|Sajtos vékony bagett|251|10.9|42.6|3.7|db|150
+fp|Teljes kiőrlésű kenyér|237|10.1|43.5|1.1|szelet|30
+fp|Teljes kiőrlésű sokmagvas bagett|277|10.4|42.6|5.7|szelet|40
+fp|Császárzsemle|280|8|55.3|2.2|db|55
+fp|Félegyházi kifli 35% teljes kiőrlésű búzaliszttel|274|9.4|49|3.7|db|90
+fp|Félegyházi kifli|300|8.8|56.6|3.4|db|80
+fp|Félegyházi zsemle|265|10.4|52.9|0.9|db|65
+fp|Hamburger zsemle szezámmaggal|327|9.5|55.2|7.2|db|100
+fp|Hamburger zsemle|328|9.4|57.6|6.3|db|100
+fp|Kifli|360|12|69.5|3.2|db|44
+fp|Kornspitz kifli|256|8.9|47|1.9|db|65
+fp|Kornspitz sajtos bagel|278|12.2|40.2|6.2|db|100
+fp|Magvas császár|312|8.6|52|7|db|70
+fp|Mediterrán mini ciabatta|266|9|50.6|2.6|db|90
+fp|Olívás stangli|387|9.2|49.6|16.4|db|90
+fp|Sajtos bagel|305|11.2|47.8|7.1|db|100
+fp|Stangli napraforgómaggal|270|9.6|41.8|5.9|db|80
+fp|Sós kornspitz kifli|283|11|49|3.1|db|65
+fp|Sós-köménymagos Félegyházi kifli|329|10.4|62.1|3.9|db|80
+fp|Teljes kiőrlésű Félegyházi zsemle|246|10.1|45.4|1.3|db|66
+fp|Vizes zsemle|272|9.8|55.2|0.8|db|54
+fp|Briós cukros|394|9.2|74|6.5|db|70
+fp|Bécsi fánk kakaós krémmel|321|8.9|50.8|7.9|db|70
+fp|Bécsi fánk lekváros|325|8.4|56.3|6.9|db|70
+fp|Bécsi fánk vanília pudingos|280|8.3|44.3|7.3|db|70
+fp|Bécsi fánk áfonyás|328|8.3|57.6|6.7|db|70
+fp|Csökkentett cukortartalmú kakaós csiga|365|7.5|37.4|19.3|db|100
+fp|Diós búrkifli|422|7.5|44.5|23.5|db|120
+fp|Fahéjas csiga|383|5.3|52.5|16|db|100
+fp|Félegyházi tepertős (lédig)|413|7.5|36.9|25.1|db|20
+fp|Félegyházi tepertős – helyben sütött|431|7.9|38.7|26.1|db|60
+fp|Félegyházi tepertős|415|7.6|42.6|22.9|db|100
+fp|Félegyházi vajas – helyben sütött|399|7.2|49.4|18.4|db|60
+fp|Félegyházi vajas|334|8.3|61.8|5.1|db|100
+fp|Gyros párna|319|9.7|29|17.8|db|100
+fp|Házi almás pite|340|4.5|44.3|15.5|db|100
+fp|Házi meggyes pite|336|4.7|52|12|db|100
+fp|Házi mákos pite|504|10|52.9|27.6|db|100
+fp|Házi túrós pite|446|10.3|38.4|27.1|db|100
+fp|Kakaós csiga|430|6.5|48.8|22.8|db|120
+fp|Lekváros táska|403|4.9|57.7|16.3|db|120
+fp|Mákos búrkifli|385|7.5|44.4|19.7|db|120
+fp|Mártott csiga|471|6.1|48.6|27.8|db|120
+fp|Nagy sajtos pogácsa|396|9.5|42.8|20|db|100
+fp|Pisztáciás-málnás csiga|466|8.5|46.6|26.8|db|110
+fp|Pizzás csiga|395|8.1|38.1|23|db|100
+fp|Pumpkin spice csiga|394|5.6|49|19.2|db|100
+fp|Sajtos pogácsa (lédig)|398|8.4|43.8|20.4|db|20
+fp|Sajtos pogácsa – helyben sütött|398|9.3|40.5|21.4|db|60
+fp|Sajtos rúd|455|8.7|39.7|28.4|db|100
+fp|Teljes kiőrlésű baconos rúd|429|11.4|28.4|29.2|db|100
+fp|Teljes kiőrlésű croissant szilvalekvárral|369|6.1|42.9|18.4|db|120
+fp|Teljes kiőrlésű kakaós csiga|397|7|46.4|19.5|db|120
+fp|Teljes kiőrlésű négysajtos pizzás|301|9.9|24.3|17.5|db|120
+fp|Teljes kiőrlésű szilvás pacsni|330|5.7|37.3|16.7|db|120
+fp|Teljes kiőrlésű zabos-málnás|352|6|42.8|16.2|db|100
+fp|Tökmagvas pogácsa|470|12.1|39.3|30|db|60
+fp|Túrós batyu|355|6.5|41|17.9|db|120
+fp|Túrós-sajtos pogácsa (lédig)|438|8.7|27|32.4|db|100
+fp|Virslis párna|376|9.1|27.7|25.1|db|110
+fp|Zserbós csiga|487|6.9|45.5|30.7|db|130
+fp|Hússaláta|238|4.5|7.9|20.9|adag|100
+fp|Sajtsaláta|305|8.2|7.1|27|adag|100
+fp|BBQ tépett húsos panini|269|11|28.5|11.7|db|240
+fp|Csirkemell sonkás szendvics|199|13|18.9|7.3|db|227
+fp|Csülkös szendvics|327|18.1|27.2|16.1|db|150
+fp|Erdélyi padlizsánkrémes szendvics|142|4.7|22.4|3.4|db|146
+fp|Fasírtos szendvics|279|13.2|16|17.6|db|244
+fp|Mézes-mustáros panini|255|10.9|25.9|11.8|db|251
+fp|Görögös csirkés panini tzatzikivel|232|12.4|27.1|8|db|234
+fp|Körözöttes szendvics|191|9.4|23.2|6.4|db|147
+fp|Mozzarellás vegetáriánus szendvics|296|12.2|28.2|14.6|db|170
+fp|Paradicsomos-pestós panini|253|11.9|25.6|11.3|db|240
+fp|Panko csirkés szendvics|352|19.8|26.9|18.7|db|215
+fp|Pikáns szalámis szendvics kiflivel|281|12|26.8|13|db|195
+fp|Pikáns szalámis szendvics|280|13|23|15|db|215
+fp|Prosciuttos szendvics|239|15.8|22|9.8|db|170
+fp|Rántott húsos szendvics|341|15.3|28.1|18|db|199
+fp|Sonkás szendvics kiflivel|205|12|25|5.9|db|211
+fp|Sonkás szendvics|209|13|21.6|7.7|db|232
+fp|Tojáskrémes szendvics prosciuttoval|276|9.4|20.6|15.7|db|153
+fp|Tonhalas szendvics|261|13.2|24.1|11.6|db|125
+fp|Téliszalámis szendvics kiflivel|316|13.3|33.1|14.3|db|154
+fp|Téliszalámis szendvics|312|14.4|25.9|16.6|db|187
+mc|Maestro Country Carl|274|12|18|17|db|346
+mc|Big Tasty Pesto Rosso|230|13|14|14|db|363
+mc|Big Tasty|249|13|14|15|db|363
+mc|Sajtos McRoyal|260.3|15.1|17.9|13.7|db|212
+mc|Big Mac|230.5|11.7|19.1|11.7|db|230
+mc|Extra Cheesy Sajtburger|270.7|14.4|21.2|13.7|db|146
+mc|Sajtburger|252.6|13.6|24.7|10.2|db|117
+mc|Dupla Sajtburger|254.2|15.5|17.2|13.2|db|174
+mc|Dupla Sajtos McRoyal|267.4|17.5|12.5|16.1|db|304
+mc|Hamburger|240.1|12.6|27.1|8.2|db|103
+mc|Gluténmentes Dupla Sajtburger|237.8|12.5|19.6|11.5|db|199
+mc|Maestro Country Carol|260|9.9|23|14|db|334
+mc|Country McWrap|255|9.8|24|13|db|233
+mc|Chicken Big Mac|232|8.7|23|11|db|264
+mc|McCrispy|228.4|10.3|24|9.8|db|204
+mc|McWrap|235|9.5|23|12|db|231
+mc|Spicy Chickenburger|240|9.5|28|9.5|db|127
+mc|Spicy sertésburger|270.1|10.3|25.6|14.5|db|117
+mc|Sertés McFarm|282.8|11.1|16.9|18.8|db|207
+mc|Filet-O-Fish|234.3|11.2|26.9|9|db|134
+mc|McFish|227|11.4|30.9|6.2|db|123
+mc|Chicken McNuggets (6 db)|253.7|14.8|16.7|13.9|adag|108
+mc|Chicken McNuggets (4 db)|254.2|15.3|16.7|13.9|adag|72
+mc|Pikáns sajtfalatok (4 db)|299|10|24|18|adag|72
+mc|Hagymakarikák (5 db)|240|3.2|30|12|adag|60
+mc|Cheesy Bacon McFlavor fries|265|7.6|23|16|adag|185
+mc|Cheesy McFlavor fries|256|6.3|24|14|adag|174
+mc|Ropogós csirkés saláta|135.3|9.3|9.7|6.5|adag|279
+mc|Kertész saláta|23.4|1.1|3.3|0|adag|111
+mc|Kis burgonya|288.8|3.4|36.3|13.8|adag|80
+mc|Közepes burgonya|288.6|3.4|36|14|adag|114
+mc|Nagy burgonya|289.3|3.4|36|14|adag|150
+mc|McFlurry M&M's|200|4.6|28.8|7.1|pohár|170
+mc|McFlurry Baci|228.2|4.4|24|12.5|pohár|175
+mc|McFreeze csokoládéízű öntettel|171.5|3.8|27.8|5.2|pohár|151
+mc|McFreeze karamellás öntettel|187.7|3.2|35.1|4.2|pohár|154
+mc|McFreeze epres öntettel|153.3|2.7|29.3|2.8|pohár|150
+mc|Forró almás pite|271.9|2.9|34.7|13.2|db|84
+mc|Vaníliaízű shake|117|3|21.4|2.2|pohár|172
+mc|Csokoládéízű shake|119|3.2|20.8|2.4|pohár|173
+mc|Eperízű shake|117.3|2.9|21.4|2.2|pohár|173
+mc|Oreo fánk|479.5|5.1|52.1|27.4|db|73
+mc|Vaníliás töltött fánk|411.8|5.7|40.8|25|db|76
+mc|Tripla belga csokis keksz|489.5|5.3|60.5|23.7|db|76
+mc|Croissant (McCafé)|407|7.8|44|22|db|55
+mc|Tojásos McMuffin|243|10.9|19.4|11.6|db|129
+mc|Tojásos-baconos McMuffin|247.4|12.6|18.6|13.4|db|134
+mc|Csirkés McMuffin|224|9.4|22|10|db|159
+mc|Fresh McMuffin|250.7|10.3|17.9|15.2|db|145
+mc|BLT McMuffin|291|9.8|16|13|db|173
+mc|Baconös toast|310|13.1|32.1|13.1|db|84
+mc|Dupla sajtos toast|301|12.6|34.4|12|db|79
+mc|Sonkás toast|270.9|12.8|30|10.6|db|93
+mc|Epres sajttorta|240.8|3.6|27.5|12.5|szelet|120
+mc|Ketchup|120.7|0|27.9|0|adag|29
+mc|Majonéz|592|0|5.6|64|adag|25
+mc|Barbecue szósz|156.3|0|37.5|0|adag|32
+mc|Fokhagymás szósz|516|0|8.4|52|adag|25
+mc|Édes-savanyú szósz|172|0|39.2|0|adag|25
+mc|Cappuccino (McCafé)|49.5|2.8|3.8|2.4|pohár|200|ml
+mc|Caffé latte (McCafé)|53.7|3|4|2.6|pohár|300|ml
+mc|Flat white (McCafé)|53.7|3|4|2.6|pohár|300|ml
+mc|Iced latte (McCafé)|36.5|2.1|2.8|1.8|pohár|306|ml
+bk|Dupla sajtburger|276.7|17.2|15.9|15.6|db|190
+bk|Dupla sajtburger baconnel|283.6|17.6|15.1|16.6|db|200
+bk|King Deluxe csirkemell|202.6|9.4|20.5|8.7|db|275
+bk|Whopper|220.1|11|15.2|12.6|db|332
+bk|Plant-Based Whopper|189.8|9.3|16.2|9|db|329
+bk|Vegetáriánus Whopper|179.2|3.8|21.4|8.3|db|332
+bk|Dupla Whopper|250|16.3|9.1|16.4|db|558
+bk|Whopper baconnel és sajttal|235.9|12.1|13.9|14.4|db|370
+bk|Whopper sajttal|237|12|14.7|13.9|db|343
+bk|Whopper Junior|220.4|10|18.1|11.4|db|167
+bk|XTRA Long Chili Cheese|286.6|16.1|14.1|18.1|db|295
+bk|Chicken Royal|219.9|8.5|18.2|12|db|272
+bk|Dupla Chili cheese burger|381.4|20.5|19|24.3|db|160
+bk|Chili Cheese Crispy Chicken|275.3|8.1|29.6|13.3|db|136
+bk|Classic Chicken Jr.|137.1|11.2|11.5|4.9|db|195
+bk|BBQ Chicken Jr.|136.6|10.4|11.3|5.2|db|216
+bk|Sajtburger|262.8|14.4|22.9|12.1|db|130
+bk|Hamburger|253.9|13.9|25|10.5|db|117
+bk|Nuggets Burger|296|8.1|28.7|16.1|adag|134
+bk|Chili cheese burger|275.9|12.7|22.5|14.6|db|129
+bk|Bacon King Jr.|306|17.9|14.8|19.1|db|211
+bk|Bacon King|303.9|18.7|12.3|19.7|db|424
+bk|Chicken Bacon King|268.1|13.6|24.3|12.7|db|288
+bk|Sajtos toast|309|12.5|37.5|11.2|db|75
+bk|Baconös-sajtos toast|326.3|14.6|32|14.8|db|88
+bk|Baconös-tojásos szendvics|236.1|9.6|23.7|10.3|db|168
+bk|King saláta|51.4|3.5|2.4|2.3|adag|233
+bk|Kis burgonya|146|3.3|23.7|4.2|adag|74
+bk|Közepes burgonya|146|3.3|23.7|4.2|adag|116
+bk|XXL burgonya|146|3.3|23.7|4.2|adag|248
+bk|Édesburgonya|162|1.2|28.6|4.8|adag|100
+bk|King Nuggets (6 db)|242|12|21|12|adag|102
+bk|King Nuggets (9 db)|242|12|21|12|adag|153
+bk|Spicy King Nuggets (6 db)|268|15.1|17.1|15.3|adag|126
+bk|Chili Cheese Nuggets (5 db)|256|10.5|22.5|13.5|adag|100
+bk|Hagymakarika (8 db)|382.9|4.8|47.5|18.5|adag|92
+bk|Gouda sajtfalatok (5 db)|278|7.5|28.5|14.5|adag|100
+bk|OREO King Fusion|175.5|3.1|27.9|5.6|pohár|160
+bk|Brownie fagylalttal|326.5|4.5|32.9|19.3|db|130
+bk|Belga gofri csokoládé ízű öntettel|290.2|4|40.5|12.1|db|135
+bk|Mini palacsinta csokoládé ízű öntettel|345.5|4.8|46.8|15.3|db|80
+bk|Tölcséres fagylalt|132|2.8|22|3.5|db|90
+bk|Oreo shake|161.8|3|26|4.9|pohár|350
+kf|Csirke alsócomb|230.4|20.3|6.8|13.2|db|69
+kf|Csirkemell|236|25.4|7.8|11.5|db|100
+kf|Melleshát|217.3|24.3|7.3|10.2|db|150
+kf|Csirke felsőcomb|271.2|19.6|8.4|17.7|db|111
+kf|Kentucky szárny|284.6|22.3|10|17.2|db|65
+kf|Hot Shots Bites|323.3|18.9|15.6|20|adag|90
+kf|Hot&Spicy Strips (1 db)|287.5|20.6|10|15.6|db|32
+kf|Hot Wings (1 db)|316.7|19.4|13.9|20.6|db|36
+kf|Zinger|261.8|14.6|21.3|13|db|170
+kf|Double Zinger|245.8|17.1|17.1|12.1|db|240
+kf|Grander|252|12.3|20.3|12.7|db|300
+kf|Double Grander|245.1|14|20|12|db|415
+kf|Kentucky Gold Grander|263.1|11.2|24.4|14.1|db|320
+kf|Cheeseburger|260.8|12.8|25.6|12|db|125
+kf|iTwist Classic|215.2|6.8|20.5|11.4|db|132
+kf|Twister Classic|238.9|8.6|22.8|12.4|db|226
+kf|Qurrito|300.9|15.2|23|16.5|db|230
+kf|Kis hasábburgonya|255.7|3.9|33.9|11|adag|70
+kf|Normál hasábburgonya|255.2|3.9|33.8|11|adag|105
+kf|Hagymakarika (4 db)|295.8|2.8|41.7|15.3|adag|72
+kf|Főtt kukoricacső|111.2|4.2|20|2.3|adag|125
+kf|Popcorn Chicken (90 g)|313.3|16.7|20.6|18.3|adag|90
+kf|Churros csokoládés|314.9|3.2|46.8|12.4|adag|87
+li|Kakaós csiga|433|7.4|54.4|18.9|db|120
+li|Kakaós csiga teljes kiőrlésű, édesítőszerrel|355|5.9|47.3|18.5|db|100
+li|Minikakaós csiga|345|5.5|47.6|14.4|db|30
+li|Fahéjas csiga|414|5.4|45|23|db|120
+li|Pisztáciás-málnás csiga|432|7.1|46|24|db|110
+li|Sós karamellás-nugátos csiga|353|4.6|45|16.9|db|110
+li|Pizzás csiga|363|7.3|39|19|db|100
+li|Sonkás-pizzás csiga|293|6.8|29.8|15.8|db|100
+li|Túrós táska|314|8.6|42|12|db|135
+li|Mákos búrkifli|378|7.6|46|18|db|120
+li|Virslis párna|372|9.1|28|24.6|db|100
+li|Óriás hot dog|247|10.2|27.4|10.5|db|150
+li|Nosztalgia kifli|264|6.7|47|5|db|85
+li|Nosztalgia kifli sajttal|233|7|44|6.1|db|90
+li|Nosztalgia kifli teljes kiőrlésű|308|9.3|51|6.2|db|90
+li|Napraforgómagos kifli teljes kiőrlésű|297|11|41.5|7.8|db|60
+li|Buci|292|10.2|55.7|2.7|db|65
+li|Kovászos rozszsemle|235|7.4|46|1.8|db|70
+li|Sajtos bagel|307|12.2|46.8|7.5|db|100
+li|Fokhagymás-vajas bagett|290|7.7|47|7.5|db|67
+li|Croustille bagett|256|2.4|52|1.2|szelet|40
+li|Házi vekni|250|8.9|49.3|1.2|szelet|30
+li|Nosztalgia vekni kovásszal|243|9.4|46.2|1.3|szelet|30
+li|Burgonyás vekni|231|8.3|43.7|1.5|szelet|30
+li|Fűszeres vekni|275|7.7|54|2.1|szelet|30
+li|Lávakövön sült zsúrvekni|251|9.7|48.1|1.7|szelet|30
+li|Sajtos pogácsa|361|9.7|46|15|db|77
+li|Burgonyás pogácsa|334|8.4|45|12.6|db|77
+li|Betyár pogácsa|412|10.7|39|23|db|77
+li|Tejfölös-fokhagymás pogácsa|331|5.8|38|17|db|77
+li|Túrós-ricottás omlós pogácsa|453|12.1|29.6|31.6|db|50
+li|Mogyorókrémes croissant|449|7.9|46.5|24.7|db|85
+li|Sajtos-sonkás croissant|341|10.1|29.3|19.5|db|95
+li|Mézeskalácskrémes croissant|335|6.2|43|15|db|105
+li|Pisztáciás croissant|476|6.8|46|29.4|db|90
+li|Étcsokoládés-narancsos croissant|316|4.7|42|14|db|90
+li|Töltött fánk|324|6.6|41.3|14.4|db|65
+li|Csokoládés fánk|463|5.4|46|28|db|69
+li|Biscoff krémes fánk|463|5.8|46.7|27.7|db|69
+li|Málnavelővel töltött fánk|292|4.8|42.1|11.1|db|110
+li|Vaníliás töltött fánk|480|4.7|47|30|db|70
+li|Almás-fahéjas fánk|364|4.8|48.6|16.3|db|62
+li|Sajtos-jalapenos mini pizzafánk|253|9.3|32|9.3|db|90`;
 
 const POP=new Set(['Grillezett csirkemell','Rántott csirkemell','Sült csirkecomb (bőrrel)','Fehér rizs (főtt)','Fehér kenyér','Félbarna kenyér','Tészta (főtt)','Főtt burgonya','Hasábburgonya','Főtt tojás','Rántotta','Tej 2,8%','Trappista sajt','Banán','Alma','Paradicsom','Uborka','Sertéskaraj (sült)','Rántott hús (sertés)','Marhapörkölt','Gulyásleves','Zsemle','Kifli','Világos sör','Coca-Cola','Natúr joghurt','Túró (félzsíros)','Zabpehely','Vaj','Tejföl 20%','Lazac (sült)','Tonhal konzerv (sajátlében)','Bab (főtt)','Lencse (főtt)']);
 const DR={water:{n:'Víz',k:0,c:0},coffee:{n:'Kávé',k:2,c:0,h:'Fekete kávé, cukor és tej nélkül. A tejet és cukrot ételként veheted fel.',sz:[['Eszpresszó',30],['Hosszú kávé',100],['Bögre kávé',250]]},tea:{n:'Tea',k:1,c:0.2,h:'Ízesítetlen tea, cukor nélkül.',sz:[['Csésze',200],['Bögre',300],['Nagy bögre',500]]},soda:{n:'Üdítő',k:42,c:10.6,h:'Cukros üdítő (pl. kóla, Fanta, Sprite), kb. 42 kcal / 1 dl.',sz:[['Pohár',200],['Doboz',330],['Palack',500]]},zero:{n:'Zero üdítő',k:0.3,c:0,h:'Cukormentes üdítő (Zero, light), gyakorlatilag 0 kcal.',sz:[['Pohár',200],['Doboz',330],['Palack',500]]}};
 const DKEYS=['coffee','tea','soda','zero'];
 const MEALS=[['b','Reggeli'],['l','Ebéd'],['d','Vacsora'],['s','Nasi']];
 const LIQ=new Set(['it','al']);
-const FOODS=RAW.split('\n').map(l=>{const[c,n,k,p,cb,f,pn,pg]=l.split('|');return{id:'d:'+n,cat:c,name:n,k:+k,p:+p,c:+cb,f:+f,pn,pg:+pg,u:LIQ.has(c)?'ml':'g'}});
+const BR=new Set(['mc','bk','kf','fp','li']);
+const FOODS=RAW.split('\n').map(l=>{const[c,n,k,p,cb,f,pn,pg,uu]=l.split('|');return{id:'d:'+(BR.has(c)?c+':':'')+n,cat:c,name:n,k:+k,p:+p,c:+cb,f:+f,pn,pg:+pg,u:uu||(LIQ.has(c)?'ml':'g')}});
 
 /* ---------- Állapot ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -966,7 +1256,7 @@ const r0=n=>Math.round(n),r1=n=>Math.round(n*10)/10;
 const kc=n=>NF.format(r0(n));
 const dec=v=>{const n=parseFloat(String(v).replace(',','.').replace(/\s/g,''));return Number.isFinite(n)?n:NaN};
 const fmtN=n=>String(r1(n)).replace('.',',');
-const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['’®™]/g,'');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 function load(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j)apply(j)}catch(e){lsOK=false}}
