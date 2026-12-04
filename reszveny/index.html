@@ -102,12 +102,13 @@ label{display:block;font-size:12.5px;color:var(--mut);margin:8px 0 4px}
     <div class="mut small">Csak ezen a telefonon tárolódik. Mentsd le időnként (lent).</div>
     <div class="card" style="margin-top:12px">
       <div class="row"><div><div class="mut small">Jelenlegi érték</div><div class="num" style="font-size:26px;font-weight:700" id="p-val">—</div></div>
-      <div style="text-align:right"><div class="mut small">Nyereség / veszteség</div><div class="num" style="font-size:18px;font-weight:600" id="p-pl">—</div></div></div>
-      <div class="row small mut" style="margin-top:6px"><span>Befektetve: <span class="num" id="p-inv">—</span></span><span>Várható éves osztalék: <span class="num" id="p-div">—</span></span></div>
+      <div style="text-align:right"><div class="mut small">Teljes hozam (osztalékkal)</div><div class="num" style="font-size:18px;font-weight:600" id="p-pl">—</div></div></div>
+      <div class="row small mut" style="margin-top:6px"><span>Befektetve: <span class="num" id="p-inv">—</span></span><span>Kapott osztalék: <span class="num gold" id="p-recv">—</span></span></div>
+      <div class="small mut">Várható éves osztalék: <span class="num" id="p-div">—</span> · a hozam a kapott osztalékkal együtt, adó előtt</div>
       <div class="alloc" id="p-alloc"></div><div class="legend" id="p-legend"></div>
     </div>
     <div class="chips" id="p-tf"></div>
-    <div class="card"><div class="chart" id="p-chart"></div><div class="mut small">A mostani állomány értéke visszamenőleg (mintha végig ugyanennyi lett volna).</div></div>
+    <div class="card"><div class="chart" id="p-chart"></div><div class="mut small">Arany: a portfólió értéke a kapott osztalékkal együtt, a vételeid dátumától · szürke: a befektetett összeg.</div></div>
     <div class="row"><h2>Tételek</h2><button class="btn" id="p-add">+ Vétel</button></div>
     <div class="card list" id="p-list"></div>
     <h2>Biztonsági mentés</h2>
@@ -343,41 +344,87 @@ function annualDiv(sym) {
   const cut = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
   return D.dividends.items.filter((d) => d.symbol === sym && d.ex > cut).reduce((a, d) => a + d.amount, 0);
 }
+function divReceived(h, upto) {
+  // a vétel után ex-dátumú, és 'upto' napig kifizetett osztalékok × darabszám (adó előtt)
+  const u = upto || new Date().toISOString().slice(0, 10), from = h.date || '0000';
+  return h.qty * D.dividends.items.filter((d) => d.symbol === h.symbol && d.ex > from && (d.pay || d.ex) <= u).reduce((a, d) => a + d.amount, 0);
+}
 function portfolio() {
-  let value = 0, inv = 0, div = 0; const by = {};
+  let value = 0, inv = 0, div = 0, recv = 0; const by = {};
   for (const h of holdings) {
     const lp = lastPx(h.symbol), px = lp ? lp.px : h.price;
-    value += h.qty * px; inv += h.qty * h.price; div += h.qty * annualDiv(h.symbol);
+    value += h.qty * px; inv += h.qty * h.price; div += h.qty * annualDiv(h.symbol); recv += divReceived(h);
     by[h.symbol] = (by[h.symbol] || 0) + h.qty * px;
   }
-  return {value, inv, pl: value - inv, plPct: inv ? (value / inv - 1) * 100 : null, div, by};
+  const pl = value + recv - inv;
+  return {value, inv, recv, pl, plPct: inv ? pl / inv * 100 : null, div, by};
+}
+function priceStatus(sym) {
+  const lp = lastPx(sym);
+  if (lp && !lp.manual) return '';
+  if (lp && lp.manual) return 'kézi ár';
+  return (D.tracked.symbols || []).includes(sym) ? 'árfolyam a reggeli frissítés után' : 'nem követett – adj meg kézi árat, vagy szólj Claude-nak';
+}
+function priceAt(sym, d) {
+  // a d napon (vagy előtte) utolsó ismert záróár; napi adat elsőbbséget élvez
+  const s = series(sym, 'daily').concat(series(sym, 'weekly')).sort((a, b) => a[0].localeCompare(b[0]));
+  let last = null; for (const p of s) if (p[0] <= d) last = p; else break;
+  return last ? last[1] : null;
 }
 function renderPort() {
   const P = portfolio();
   $('#p-val').textContent = holdings.length ? usd(P.value) : '—';
   $('#p-pl').textContent = holdings.length ? usd(P.pl) + ' (' + pct(P.plPct) + ')' : '—'; $('#p-pl').className = 'num ' + cls(P.pl);
-  $('#p-inv').textContent = usd(P.inv); $('#p-div').textContent = usd(P.div);
+  $('#p-inv').textContent = usd(P.inv); $('#p-div').textContent = usd(P.div); $('#p-recv').textContent = usd(P.recv);
   const ents = Object.entries(P.by).sort((a, b) => b[1] - a[1]);
   $('#p-alloc').replaceChildren(...ents.map(([s, v], i) => el('div', {style: `width:${v / P.value * 100}%;background:${COLORS[i % COLORS.length]}`, title: s})));
   $('#p-legend').replaceChildren(...ents.map(([s, v], i) => el('span', {}, el('i', {style: 'background:' + COLORS[i % COLORS.length]}), s + ' ' + nf(0).format(v / P.value * 100) + '%')));
   chipRow($('#p-tf'), TF, ui.pTf, (v) => { ui.pTf = v; saveUi(); renderPort(); });
-  // portfólió-érték idősor: a mostani darabszámokkal
-  const qty = {}; for (const h of holdings) qty[h.symbol] = (qty[h.symbol] || 0) + h.qty;
-  const per = Object.keys(qty).map((s) => ({s, pts: tfSeries(s, ui.pTf)})).filter((x) => x.pts.length > 1);
-  let pts = [];
-  if (per.length) {
-    const dates = Array.from(new Set(per.flatMap((x) => x.pts.map((p) => p[0])))).sort();
-    pts = dates.map((d) => { let v = 0; for (const x of per) { let last = null; for (const p of x.pts) if (p[0] <= d) last = p; else break; if (!last) last = x.pts[0]; v += last[1] * qty[x.s]; } return [d, v]; });
+  // Idősor a valódi vételekből: minden napon csak az addig megvett darabok számítanak.
+  const syms = Array.from(new Set(holdings.map((h) => h.symbol)));
+  const dates = Array.from(new Set(syms.flatMap((s) => tfSeries(s, ui.pTf).map((p) => p[0])))).sort();
+  const today = new Date().toISOString().slice(0, 10);
+  const valPts = [], costPts = [];
+  for (const d of dates) {
+    let v = 0, c = 0, any = false;
+    for (const h of holdings) {
+      if ((h.date || '0000') > d) continue;
+      const px = priceAt(h.symbol, d) ?? (lastPx(h.symbol) || {}).px ?? h.price;
+      v += h.qty * px + divReceived(h, d); c += h.qty * h.price; any = true;
+    }
+    if (any) { valPts.push([d, v]); costPts.push([d, c]); }
   }
-  lineChart($('#p-chart'), [{name: 'Érték', color: '#e3b341', pts, bold: true}], {label: 'Portfólió értéke', empty: holdings.length ? 'Még nincs elég árfolyamadat.' : 'Adj hozzá egy vételt a „+ Vétel” gombbal.'});
+  if (valPts.length && valPts[valPts.length - 1][0] < today) { valPts.push([today, P.value + P.recv]); costPts.push([today, P.inv]); }
+  lineChart($('#p-chart'), [{name: 'Érték', color: '#e3b341', pts: valPts, bold: true}, {name: 'Befektetve', color: '#8b949e', pts: costPts}], {label: 'Portfólió értéke és befektetett összeg', empty: holdings.length ? 'Ebben az időtávban még nincs vételed vagy árfolyamadat.' : 'Adj hozzá egy vételt a „+ Vétel” gombbal.'});
+
   const list = $('#p-list');
   if (!holdings.length) { list.replaceChildren(el('div', {class: 'empty', text: 'Még nincs tétel. Az Ötletek fülön egy kártyáról is felveheted.'})); return; }
-  list.replaceChildren(...holdings.map((h) => {
-    const lp = lastPx(h.symbol), px = lp ? lp.px : h.price, pl = (px / h.price - 1) * 100;
-    return el('div', {class: 'item'},
-      el('div', {}, el('b', {text: h.symbol}), el('div', {class: 'mut small', text: nf(h.qty % 1 ? 3 : 0).format(h.qty) + ' db × ' + usd(h.price) + (h.date ? ' · ' + h.date : '') + (lp && lp.manual ? ' · kézi ár' : (!lp ? ' · nincs árfolyam' : ''))})),
-      el('div', {style: 'text-align:right'}, el('div', {class: 'num', text: usd(h.qty * px)}), el('div', {class: 'num small ' + cls(pl), text: pct(pl)}),
-        el('button', {class: 'x small', text: 'Szerkesztés', style: 'font-size:12px', onclick: () => holdingForm(h)})));
+  const groups = syms.map((s) => {
+    const lots = holdings.filter((h) => h.symbol === s).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    const qty = lots.reduce((a, h) => a + h.qty, 0), cost = lots.reduce((a, h) => a + h.qty * h.price, 0);
+    const lp = lastPx(s), px = lp ? lp.px : null, value = px != null ? qty * px : null;
+    const recv = lots.reduce((a, h) => a + divReceived(h), 0);
+    return {s, lots, qty, cost, lp, px, value, recv};
+  }).sort((a, b) => (b.value ?? b.cost) - (a.value ?? a.cost));
+  const q = (n) => nf(n % 1 ? 3 : 0).format(n);
+  list.replaceChildren(...groups.map((g) => {
+    const pl = g.value != null ? g.value + g.recv - g.cost : null, plp = pl != null ? pl / g.cost * 100 : null, st = priceStatus(g.s);
+    const box = el('div', {class: 'item', style: 'display:block'});
+    box.append(
+      el('div', {class: 'row'}, el('div', {}, el('b', {text: g.s, style: 'font-size:17px'}), el('div', {class: 'mut small', text: q(g.qty) + ' db · átlagár ' + usd(g.cost / g.qty)})),
+        el('div', {style: 'text-align:right'}, el('div', {class: 'num', style: 'font-weight:600', text: g.value != null ? usd(g.value) : '—'}), el('div', {class: 'num small ' + cls(pl), text: pl != null ? usd(pl) + ' (' + pct(plp) + ')' : ''}), g.recv ? el('div', {class: 'num small gold', text: 'ebből osztalék: ' + usd(g.recv)}) : null)),
+      el('div', {class: 'small mut', style: 'margin:4px 0 6px', text: 'Aktuális ár: ' + (g.px != null ? usd(g.px) + (g.lp.date ? ' (' + g.lp.date + ')' : '') : '—') + (st ? ' · ' + st : '')}));
+    const tbl = el('div', {style: 'display:grid;grid-template-columns:auto auto 1fr auto;gap:4px 10px;font-size:12.5px;align-items:center'});
+    tbl.append(...['Vétel napja', 'Db', 'Vételi ár → most', 'Eredmény'].map((t) => el('span', {class: 'mut', text: t})));
+    for (const h of g.lots) {
+      const dv = divReceived(h), now = g.px != null ? h.qty * g.px : null, res = now != null ? now + dv - h.qty * h.price : null, lpl = res;
+      tbl.append(el('span', {class: 'num', text: h.date || '—'}), el('span', {class: 'num', text: q(h.qty)}),
+        el('span', {class: 'num', text: usd(h.price) + ' → ' + (g.px != null ? usd(g.px) : '—')}),
+        el('button', {class: 'x num small ' + cls(lpl), style: 'font-size:12.5px;text-align:right', title: 'Szerkesztés', onclick: () => holdingForm(h), text: (res != null ? usd(res) : '—') + ' ✎'}));
+      if (dv) tbl.append(el('span'), el('span'), el('span', {class: 'mut small', text: 'kapott osztalék'}), el('span', {class: 'num small gold', style: 'text-align:right', text: '+' + usd(dv)}));
+    }
+    box.append(tbl, el('div', {class: 'row small mut', style: 'margin-top:6px'}, el('span', {text: 'Befektetve: ' + usd(g.cost)}), el('button', {class: 'ghost small', style: 'padding:4px 10px', text: 'Részletek', onclick: () => openDetail(g.s)})));
+    return box;
   }));
 }
 function holdingForm(h) {
