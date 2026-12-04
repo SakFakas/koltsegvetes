@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Árfolyam-adatfájl építése az Alpha Vantage CSV-kből.
+"""Árfolyam-adatfájl építése Twelve Data (vagy Alpha Vantage) CSV-kből.
 
 Használat:
   python3 build_prices.py <data/prices.json> <raw mappa>
-A raw mappában lehet <SYM>.weekly.csv (TIME_SERIES_WEEKLY) és <SYM>.daily.csv
-(TIME_SERIES_DAILY, compact). A meglévő prices.json adatait megtartja, az újakkal
+A raw mappában lehet <SYM>.weekly.csv (get_time_series interval=1week) és <SYM>.daily.csv
+(get_time_series interval=1day). A szimbólumban a pont helyett kötőjel áll (BRK.B -> BRK-B). A meglévő prices.json adatait megtartja, az újakkal
 felülírja/kiegészíti. A heti sort a napi adatokból is frissíti (hét utolsó záróára).
 Csak a tracked.json-ban szereplő szimbólumokat tartja meg.
 """
@@ -20,13 +20,15 @@ except Exception:
 syms = data.setdefault('symbols', {})
 
 def read(path):
-    rows = []
-    with open(path, newline='') as f:
-        r = csv.DictReader(f)
-        if not r.fieldnames or 'close' not in r.fieldnames:
-            raise ValueError(open(path).read()[:200])
-        for row in r:
-            rows.append([row['timestamp'][:10], round(float(row['close']), 4)])
+    """Alpha Vantage (vesszős, 'timestamp') és Twelve Data (pontosvesszős, 'datetime') CSV-t is olvas."""
+    txt = open(path).read().strip()
+    first = txt.split('\n', 1)[0]
+    delim = ';' if first.count(';') > first.count(',') else ','
+    r = csv.DictReader(txt.splitlines(), delimiter=delim)
+    if not r.fieldnames or 'close' not in r.fieldnames:
+        raise ValueError(txt[:200])
+    dcol = 'timestamp' if 'timestamp' in r.fieldnames else 'datetime'
+    rows = [[row[dcol][:10], round(float(row['close']), 4)] for row in r if row.get('close')]
     return sorted(rows)
 
 def merge(old, new):
