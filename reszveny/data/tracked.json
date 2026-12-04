@@ -1,1 +1,1 @@
-{"symbols":["SPY","VT","SGOV","GLD","JNJ","XOM","MSFT","GOOGL","AMZN","BRK.B","NVDA"],"note":"A napi frissítés ezeket a szimbólumokat tölti le (max. 20, az ingyenes Alpha Vantage kulcs napi 25 lekérése miatt)."}
+{"symbols": ["SPY", "VT", "SGOV", "GLD", "JNJ", "XOM", "MSFT", "GOOGL", "AMZN", "BRK.B", "NVDA", "XLV", "XLK", "XLF", "XLP", "XLI", "XLC", "XLE", "XLY", "XLU", "XLB", "XLRE"], "note": "A napi frissítés ezeket a szimbólumokat tölti le a Twelve Datából (szimbólumonként 2 lekérés; az ingyenes csomag napi 800 kreditje miatt legfeljebb kb. 60 szimbólum)."}

@@ -1,0 +1,26 @@
+{
+  "updated": "2026-12-04",
+  "horizonMix": {"rovid": 20, "kozep": 30, "hosszu": 50},
+  "mixNote": "Alapjavaslat: a pénz felét hosszú távú indexalapokba, 30%-ot 1–2 éves minőségi papírokba, 20%-ot rövid távú, defenzív helyre. Az arányokat a fenti mezőkben a saját helyzetedhez igazíthatod.",
+  "horizons": {
+    "rovid": [
+      {"symbol": "SGOV", "weight": 40, "role": "Pénzparkolás magas rövid hozammal"},
+      {"symbol": "JNJ", "weight": 25, "role": "Defenzív egészségügy, dec. 8-i katalizátor"},
+      {"symbol": "XLP", "weight": 20, "role": "Alapvető fogyasztás szektor-ETF"},
+      {"symbol": "XOM", "weight": 15, "role": "Energia, erős profit és visszavásárlás"}
+    ],
+    "kozep": [
+      {"symbol": "MSFT", "weight": 30, "role": "Leesett minőségi tech, széles elemzői támogatás"},
+      {"symbol": "GOOGL", "weight": 25, "role": "Év eleje óta mínuszban, mérsékelt értékeltség"},
+      {"symbol": "XLV", "weight": 25, "role": "Egészségügy szektor-ETF (felülsúly)"},
+      {"symbol": "XLF", "weight": 10, "role": "Pénzügy szektor-ETF, kamatkörnyezet"},
+      {"symbol": "GLD", "weight": 10, "role": "Arany, diverzifikáció"}
+    ],
+    "hosszu": [
+      {"symbol": "VT", "weight": 40, "role": "Világ részvénypiac – a mag"},
+      {"symbol": "SPY", "weight": 30, "role": "S&P 500"},
+      {"symbol": "BRK.B", "weight": 15, "role": "Erős mérlegű konglomerátum"},
+      {"symbol": "AMZN", "weight": 15, "role": "Felhő (AWS) növekedés"}
+    ]
+  }
+}
