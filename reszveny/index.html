@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>Részvényfigyelő</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Részvény">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* Sötét tőzsdeterminál: grafit háttér, zöld/piros mozgás, arany kiemelés. Egy oszlop, alsó fülsor. */
+:root{color-scheme:dark;--bg:#0d1117;--card:#161b22;--card2:#1c2330;--ink:#e6edf3;--mut:#8b949e;--line:#2a313c;--up:#3fb950;--down:#f85149;--gold:#e3b341;--blue:#58a6ff;--r:14px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;padding:env(safe-area-inset-top) 0 calc(78px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+body.lock{overflow:hidden}
+main{max-width:640px;margin:0 auto;padding:14px 14px 0}
+h1{font-size:22px;margin:4px 0 2px;letter-spacing:.2px}
+h2{font-size:16px;margin:22px 0 8px}
+.mut{color:var(--mut)}.small{font-size:12.5px}
+.up{color:var(--up)}.down{color:var(--down)}.gold{color:var(--gold)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi .l{color:var(--mut);font-size:12.5px}.kpi .v{font-size:22px;font-weight:700;margin-top:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+.chip.on{background:var(--gold);border-color:var(--gold);color:#111;font-weight:600}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11.5px;color:var(--mut);margin-right:4px}
+.pick{cursor:pointer}
+.pick .sym{font-weight:700;font-size:17px}
+.pick .px{font-size:17px;font-weight:600;text-align:right}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;font-size:12.5px}
+.stats span{display:block;color:var(--mut)}
+.brief li{margin-bottom:8px}.brief{padding-left:18px;margin:0}
+.brief b{color:var(--gold);font-weight:600}
+a{color:var(--blue)}
+.alertbar{background:#3a1d1d;border:1px solid var(--down);border-radius:var(--r);padding:10px 12px;margin:10px 0}
+.alertbar.ok{background:#16281b;border-color:var(--up)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#0b0f14f2;border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(8px);z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--mut);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;cursor:pointer;position:relative}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+nav button.on{color:var(--gold)}
+nav .badge{position:absolute;top:0;right:calc(50% - 20px);background:var(--down);color:#fff;border-radius:999px;font-size:10px;padding:0 5px;line-height:16px}
+.tab{display:none}.tab.on{display:block}
+button.btn{background:var(--gold);color:#111;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
+button.ghost{background:none;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer}
+button.x{background:none;border:0;color:var(--mut);font-size:20px;cursor:pointer;padding:0 4px}
+input,select{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px;font:inherit;width:100%}
+label{display:block;font-size:12.5px;color:var(--mut);margin:8px 0 4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chart{position:relative;width:100%;height:220px}
+.chart svg{display:block;width:100%;height:100%}
+.tip{position:absolute;top:0;pointer-events:none;background:#000c;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;white-space:nowrap}
+.sheet{position:fixed;inset:0;background:#000a;z-index:10;display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet .in{background:var(--bg);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:640px;max-height:92vh;overflow:auto;padding:16px 14px calc(20px + env(safe-area-inset-bottom))}
+.alloc{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:8px 0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.list .item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.list .item:last-child{border-bottom:0}
+.empty{color:var(--mut);text-align:center;padding:18px 6px}
+.month{color:var(--gold);font-weight:600;margin:14px 0 4px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <section class="tab on" id="t-home">
+    <h1>Részvényfigyelő</h1>
+    <div class="mut small" id="upd"></div>
+    <div id="alerts-hit"></div>
+    <div class="kpis" style="margin-top:12px">
+      <div class="card kpi"><div class="l">S&amp;P 500, 1 hét</div><div class="v num" id="k1">—</div></div>
+      <div class="card kpi"><div class="l">S&amp;P 500, év eleje óta</div><div class="v num" id="k2">—</div></div>
+      <div class="card kpi"><div class="l">Portfólióm értéke</div><div class="v num" id="k3">—</div></div>
+      <div class="card kpi"><div class="l">Portfólió hozam</div><div class="v num" id="k4">—</div></div>
+    </div>
+    <h2>Összehasonlítás</h2>
+    <div class="chips" id="cmp-group"></div>
+    <div class="chips" id="cmp-tf"></div>
+    <div class="card"><div class="chart" id="cmp-chart"></div><div class="legend" id="cmp-legend"></div></div>
+    <h2>A hét röviden</h2>
+    <div class="card"><ul class="brief" id="brief"></ul></div>
+  </section>
+
+  <section class="tab" id="t-ideas">
+    <h1>Ötletek</h1>
+    <div class="mut small">Hetente frissül a hírek és az elemzői konszenzus alapján. Koppints egy kártyára a részletes grafikonért.</div>
+    <div class="chips" id="hz"></div>
+    <div id="hz-desc" class="mut small" style="margin-bottom:10px"></div>
+    <div id="cards"></div>
+  </section>
+
+  <section class="tab" id="t-port">
+    <h1>Portfólióm</h1>
+    <div class="mut small">Csak ezen a telefonon tárolódik. Mentsd le időnként (lent).</div>
+    <div class="card" style="margin-top:12px">
+      <div class="row"><div><div class="mut small">Jelenlegi érték</div><div class="num" style="font-size:26px;font-weight:700" id="p-val">—</div></div>
+      <div style="text-align:right"><div class="mut small">Nyereség / veszteség</div><div class="num" style="font-size:18px;font-weight:600" id="p-pl">—</div></div></div>
+      <div class="row small mut" style="margin-top:6px"><span>Befektetve: <span class="num" id="p-inv">—</span></span><span>Várható éves osztalék: <span class="num" id="p-div">—</span></span></div>
+      <div class="alloc" id="p-alloc"></div><div class="legend" id="p-legend"></div>
+    </div>
+    <div class="chips" id="p-tf"></div>
+    <div class="card"><div class="chart" id="p-chart"></div><div class="mut small">A mostani állomány értéke visszamenőleg (mintha végig ugyanennyi lett volna).</div></div>
+    <div class="row"><h2>Tételek</h2><button class="btn" id="p-add">+ Vétel</button></div>
+    <div class="card list" id="p-list"></div>
+    <h2>Biztonsági mentés</h2>
+    <div class="card"><div class="mut small" style="margin-bottom:8px">A portfólió és a riasztások mentése fájlba, illetve visszaállítása (pl. telefoncserénél).</div>
+      <div class="row"><button class="ghost" id="b-exp">Mentés fájlba</button><button class="ghost" id="b-imp">Visszaállítás</button></div>
+      <input type="file" id="b-file" accept="application/json" hidden></div>
+  </section>
+
+  <section class="tab" id="t-alert">
+    <h1>Riasztások</h1>
+    <div class="mut small">A legutóbbi napi záróárak alapján ellenőrzi, minden reggel frissül. Ha engedélyezed, értesítést is kapsz, amikor megnyitod az appot.</div>
+    <div class="row" style="margin:12px 0"><button class="ghost" id="a-notif">Értesítések engedélyezése</button><button class="btn" id="a-add">+ Új riasztás</button></div>
+    <div class="card list" id="a-list"></div>
+  </section>
+
+  <section class="tab" id="t-div">
+    <h1>Osztaléknaptár</h1>
+    <div class="mut small">Az ex-dátum előtt kell birtokolni a részvényt, a kifizetés a fizetési napon érkezik. A „neked” összeg a portfóliód alapján, adó előtt.</div>
+    <div class="chips" id="d-filter"></div>
+    <div id="d-list"></div>
+  </section>
+</main>
+
+<nav id="nav">
+  <button data-t="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Áttekintés</button>
+  <button data-t="ideas"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>Ötletek</button>
+  <button data-t="port"><svg viewBox="0 0 24 24"><path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18"/></svg>Portfólió</button>
+  <button data-t="alert"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>Riasztás<span class="badge" id="a-badge" hidden></span></button>
+  <button data-t="div"><svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM4 9h16M8 3v4M16 3v4"/></svg>Osztalék</button>
+</nav>
+
+<div class="sheet" id="sheet"><div class="in" id="sheet-in"></div></div>
+
+<script>
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== null && v !== undefined) e.setAttribute(k, v); } for (const k of kids) if (k != null) e.append(k); return e; };
+const nf = (d) => new Intl.NumberFormat('hu-HU', {minimumFractionDigits: d, maximumFractionDigits: d});
+const usd = (v) => v == null || isNaN(v) ? '—' : nf(2).format(v) + ' $';
+const pct = (v) => v == null || isNaN(v) ? '—' : (v > 0 ? '+' : '') + nf(1).format(v) + '%';
+const cls = (v) => v == null ? '' : v >= 0 ? 'up' : 'down';
+const COLORS = ['#e3b341', '#58a6ff', '#3fb950', '#f778ba', '#a371f7', '#ff7b72', '#79c0ff', '#56d4dd', '#d29922', '#8b949e', '#ffa657', '#7ee787'];
+const HZ = {rovid: ['Rövid táv', '3–5 hónap: defenzív, kevésbé ingadozó pozíciók a mostani környezetre.'], kozep: ['Közép táv', '1–2 év: minőségi cégek, amelyek a tech-eladásban leestek, plusz diverzifikáció.'], hosszu: ['Hosszú táv', '3–5 év: a portfólió magja, széles indexalapok és erős mérlegű óriáscégek. Havi rendszeres vásárlással a legjobb.'], figyel: ['Figyelés', 'Erős cégek, de most túl nagy körülöttük a bizonytalanság, ezért nem javasolt.']};
+const TF = [['1h', '1 hét'], ['1m', '1 hónap'], ['6m', '6 hónap'], ['1y', '1 év'], ['5y', '5 év']];
+
+// ---------- tárolás ----------
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('rf.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('rf.' + k, JSON.stringify(v)); } catch {} }
+};
+let holdings = store.get('holdings', []);
+let alerts = store.get('alerts', []);
+const ui = store.get('ui', {tab: 'home', hz: 'rovid', cmp: 'all', cmpTf: '1y', pTf: '1y', dFilter: 'mine'});
+const saveUi = () => store.set('ui', ui);
+
+// ---------- adatok ----------
+const D = {picks: [], briefing: [], prices: {symbols: {}}, dividends: {items: []}, tracked: {symbols: []}};
+async function load() {
+  const get = async (n, d) => { try { const r = await fetch('data/' + n + '.json', {cache: 'no-cache'}); if (!r.ok) throw 0; return await r.json(); } catch { return store.get('cache.' + n, d); } };
+  for (const [n, d] of [['picks', []], ['briefing', []], ['prices', {symbols: {}}], ['dividends', {items: []}], ['tracked', {symbols: []}]]) {
+    D[n] = await get(n, d); store.set('cache.' + n, D[n]);
+  }
+}
+const series = (sym, kind) => ((D.prices.symbols[sym] || {})[kind] || []);
+function lastPx(sym) {
+  const d = series(sym, 'daily'), w = series(sym, 'weekly');
+  const a = d[d.length - 1], b = w[w.length - 1];
+  if (a && (!b || a[0] >= b[0])) return {date: a[0], px: a[1]};
+  if (b) return {date: b[0], px: b[1]};
+  const h = holdings.find((x) => x.symbol === sym && x.manual);
+  return h ? {date: h.manualDate || null, px: h.manual, manual: true} : null;
+}
+function prevDayChange(sym) { const d = series(sym, 'daily'); return d.length > 1 ? (d[d.length - 1][1] / d[d.length - 2][1] - 1) * 100 : null; }
+function chgSince(sym, isoDate) {
+  const w = series(sym, 'weekly'), lp = lastPx(sym); if (!lp || !w.length) return null;
+  let base = null; for (const r of w) if (r[0] <= isoDate) base = r; else break;
+  return base ? (lp.px / base[1] - 1) * 100 : null;
+}
+function weekChg(sym) {
+  const d = series(sym, 'daily');
+  if (d.length > 5) return (d[d.length - 1][1] / d[d.length - 6][1] - 1) * 100;
+  const w = series(sym, 'weekly'); return w.length > 1 ? (w[w.length - 1][1] / w[w.length - 2][1] - 1) * 100 : null;
+}
+const ytd = (sym) => chgSince(sym, (new Date().getFullYear() - 1) + '-12-31');
+function tfSeries(sym, tf) {
+  const d = series(sym, 'daily'), w = series(sym, 'weekly');
+  const cut = (days) => { const t = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10); return t; };
+  if (tf === '1h' || tf === '1m') {
+    const c = cut(tf === '1h' ? 8 : 32);
+    const src = d.length ? d : w;
+    const out = src.filter((r) => r[0] >= c);
+    return out.length > 1 ? out : src.slice(-(tf === '1h' ? 6 : 23));
+  }
+  const days = {['6m']: 183, ['1y']: 366, ['5y']: 1830}[tf];
+  const c = cut(days);
+  let out = w.filter((r) => r[0] >= c);
+  if (d.length && out.length) { const lastW = out[out.length - 1][0]; const tail = d.filter((r) => r[0] > lastW); if (tail.length) out = out.concat([tail[tail.length - 1]]); }
+  return out;
+}
+
+// ---------- grafikon ----------
+function lineChart(host, sets, opts = {}) {
+  host.replaceChildren();
+  const all = sets.flatMap((s) => s.pts);
+  if (all.length < 2) { host.append(el('div', {class: 'empty', text: opts.empty || 'Még nincs elég adat ehhez az időtávhoz. A következő reggeli frissítés után megjelenik.'})); return; }
+  const W = host.clientWidth || 340, H = host.clientHeight || 220, m = {t: 10, r: 8, b: 22, l: opts.pct ? 40 : 52};
+  const dates = Array.from(new Set(all.map((p) => p[0]))).sort();
+  const t0 = Date.parse(dates[0]), t1 = Date.parse(dates[dates.length - 1]) || t0 + 1;
+  let lo = Math.min(...all.map((p) => p[1])), hi = Math.max(...all.map((p) => p[1]));
+  if (lo === hi) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const X = (d) => m.l + (Date.parse(d) - t0) / (t1 - t0 || 1) * (W - m.l - m.r);
+  const Y = (v) => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', opts.label || 'Árfolyam-grafikon');
+  const mk = (tag, a) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); svg.append(e); return e; };
+  for (let i = 0; i <= 4; i++) {
+    const v = lo + (hi - lo) * i / 4, y = Y(v);
+    mk('line', {x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: '#2a313c', 'stroke-width': 1});
+    const t = mk('text', {x: m.l - 6, y: y + 4, 'text-anchor': 'end', fill: '#8b949e', 'font-size': 11}); t.textContent = opts.pct ? nf(0).format(v) : (v >= 1000 ? nf(0).format(v) : nf(v < 10 ? 2 : 1).format(v));
+  }
+  if (opts.ref != null) mk('line', {x1: m.l, x2: W - m.r, y1: Y(opts.ref), y2: Y(opts.ref), stroke: '#8b949e', 'stroke-dasharray': '3 3'});
+  const nT = Math.max(2, Math.min(5, Math.floor(W / 80)));
+  const span = t1 - t0, fmt = span < 40 * 864e5 ? {month: 'short', day: 'numeric'} : span < 400 * 864e5 ? {month: 'short'} : {year: 'numeric'};
+  for (let i = 0; i < nT; i++) {
+    const t = t0 + (t1 - t0) * i / (nT - 1), x = m.l + (t - t0) / (t1 - t0 || 1) * (W - m.l - m.r);
+    const tx = mk('text', {x, y: H - 6, 'text-anchor': i === 0 ? 'start' : i === nT - 1 ? 'end' : 'middle', fill: '#8b949e', 'font-size': 11});
+    tx.textContent = new Date(t).toLocaleDateString('hu-HU', fmt);
+  }
+  sets.forEach((s) => { if (s.pts.length < 2) return; mk('path', {d: s.pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(''), fill: 'none', stroke: s.color, 'stroke-width': s.bold ? 2.4 : 1.7, 'stroke-linejoin': 'round'}); });
+  const vl = mk('line', {y1: m.t, y2: H - m.b, stroke: '#8b949e', opacity: 0});
+  host.append(svg);
+  const tip = el('div', {class: 'tip', hidden: ''}); host.append(tip);
+  const move = (ev) => {
+    const r = svg.getBoundingClientRect(); const px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left; const x = px * W / r.width;
+    const t = t0 + (x - m.l) / (W - m.l - m.r) * (t1 - t0);
+    let best = dates[0]; for (const d of dates) if (Math.abs(Date.parse(d) - t) < Math.abs(Date.parse(best) - t)) best = d;
+    vl.setAttribute('x1', X(best)); vl.setAttribute('x2', X(best)); vl.setAttribute('opacity', 1);
+    const lines = [new Date(best).toLocaleDateString('hu-HU')];
+    for (const s of sets) { const p = s.pts.find((q) => q[0] === best); if (p) lines.push((s.name ? s.name + ': ' : '') + (opts.pct ? nf(1).format(p[1]) : usd(p[1]))); }
+    tip.replaceChildren(...lines.flatMap((l, i) => i ? [el('br'), l] : [l])); tip.hidden = false;
+    const left = Math.min(Math.max(0, X(best) * r.width / W - tip.offsetWidth / 2), r.width - tip.offsetWidth); tip.style.left = left + 'px';
+  };
+  svg.addEventListener('pointermove', move); svg.addEventListener('touchmove', move, {passive: true});
+  svg.addEventListener('pointerleave', () => { tip.hidden = true; vl.setAttribute('opacity', 0); });
+}
+function sparkline(sym) {
+  const pts = tfSeries(sym, '1y'); if (pts.length < 2) return el('div', {class: 'mut small', text: 'Árfolyam a következő frissítés után.'});
+  const W = 300, H = 40, lo = Math.min(...pts.map((p) => p[1])), hi = Math.max(...pts.map((p) => p[1])) || lo + 1;
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('preserveAspectRatio', 'none'); svg.style.cssText = 'width:100%;height:40px;display:block;margin-top:6px';
+  const p = document.createElementNS(NS, 'path');
+  p.setAttribute('d', pts.map((q, i) => (i ? 'L' : 'M') + (i / (pts.length - 1) * W).toFixed(1) + ' ' + (H - 2 - (q[1] - lo) / (hi - lo || 1) * (H - 4)).toFixed(1)).join(''));
+  p.setAttribute('fill', 'none'); p.setAttribute('stroke', pts[pts.length - 1][1] >= pts[0][1] ? '#3fb950' : '#f85149'); p.setAttribute('stroke-width', 1.6); p.setAttribute('vector-effect', 'non-scaling-stroke');
+  svg.append(p); return svg;
+}
+function chipRow(host, items, cur, onPick) {
+  host.replaceChildren(...items.map(([v, t]) => el('button', {class: 'chip' + (v === cur ? ' on' : ''), text: t, onclick: () => onPick(v)})));
+}
+
+// ---------- áttekintés ----------
+function renderHome() {
+  const u = D.prices.updated ? new Date(D.prices.updated).toLocaleString('hu-HU', {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'}) : '—';
+  $('#upd').textContent = 'Árfolyamok frissítve: ' + u;
+  const w = weekChg('SPY'), y = ytd('SPY');
+  $('#k1').textContent = pct(w); $('#k1').className = 'v num ' + cls(w);
+  $('#k2').textContent = pct(y); $('#k2').className = 'v num ' + cls(y);
+  const P = portfolio();
+  $('#k3').textContent = holdings.length ? usd(P.value) : '—';
+  $('#k4').textContent = holdings.length ? pct(P.plPct) : '—'; $('#k4').className = 'v num ' + cls(P.plPct);
+  const groups = [['all', 'Mind'], ['rovid', 'Rövid'], ['kozep', 'Közép'], ['hosszu', 'Hosszú'], ['figyel', 'Figyelés']];
+  chipRow($('#cmp-group'), groups, ui.cmp, (v) => { ui.cmp = v; saveUi(); renderHome(); });
+  chipRow($('#cmp-tf'), TF, ui.cmpTf, (v) => { ui.cmpTf = v; saveUi(); renderHome(); });
+  let syms = D.picks.map((p) => p.symbol);
+  if (ui.cmp !== 'all') syms = D.picks.filter((p) => p.horizon === ui.cmp).map((p) => p.symbol).concat(ui.cmp === 'hosszu' ? [] : ['SPY']);
+  const sets = syms.map((s) => {
+    const pts = tfSeries(s, ui.cmpTf); if (pts.length < 2) return null;
+    return {name: s, color: COLORS[D.picks.findIndex((p) => p.symbol === s) % COLORS.length], bold: s === 'SPY', pts: pts.map((p) => [p[0], p[1] / pts[0][1] * 100])};
+  }).filter(Boolean);
+  lineChart($('#cmp-chart'), sets, {pct: true, ref: 100, label: 'Szimbólumok teljesítménye, 100-as bázison'});
+  $('#cmp-legend').replaceChildren(...sets.map((s) => el('span', {}, el('i', {style: 'background:' + s.color}), s.name + ' ' + pct(s.pts[s.pts.length - 1][1] - 100))));
+  $('#brief').replaceChildren(...D.briefing.slice().sort((a, b) => a.order - b.order).map((b) => {
+    const li = el('li', {}, el('b', {text: b.topic + ': '}), b.text + ' ');
+    if (/^https?:\/\//.test(b.url || '')) li.append(el('a', {href: b.url, target: '_blank', rel: 'noopener', class: 'small', text: 'forrás'}));
+    return li;
+  }));
+  renderAlertHits();
+}
+
+// ---------- ötletek ----------
+function renderIdeas() {
+  chipRow($('#hz'), Object.entries(HZ).map(([k, v]) => [k, v[0]]), ui.hz, (v) => { ui.hz = v; saveUi(); renderIdeas(); });
+  $('#hz-desc').textContent = HZ[ui.hz][1];
+  const list = D.picks.filter((p) => p.horizon === ui.hz);
+  $('#cards').replaceChildren(...list.map((p) => {
+    const lp = lastPx(p.symbol), up = p.target != null && lp ? (p.target / lp.px - 1) * 100 : null, w = weekChg(p.symbol), y = ytd(p.symbol);
+    return el('div', {class: 'card pick', onclick: () => openDetail(p.symbol)},
+      el('div', {class: 'row'}, el('div', {}, el('div', {class: 'sym', text: p.symbol}), el('div', {class: 'mut small', text: p.name})),
+        el('div', {class: 'px num'}, lp ? usd(lp.px) : '—', el('div', {class: 'mut small', text: lp && lp.date ? lp.date : ''}))),
+      el('div', {style: 'margin-top:6px'}, el('span', {class: 'tag', text: p.type}), el('span', {class: 'tag', text: p.sector})),
+      sparkline(p.symbol),
+      el('div', {class: 'stats'}, el('div', {}, el('span', {text: '1 hét'}), el('b', {class: 'num ' + cls(w), text: pct(w)})), el('div', {}, el('span', {text: 'Év eleje óta'}), el('b', {class: 'num ' + cls(y), text: pct(y)})), el('div', {}, el('span', {text: 'Célárig'}), el('b', {class: 'num ' + cls(up), text: pct(up)}))),
+      el('p', {class: 'small', style: 'margin:8px 0 0'}, el('b', {text: 'Miért: '}), p.thesis));
+  }));
+}
+function openDetail(sym) {
+  const p = D.picks.find((x) => x.symbol === sym) || {symbol: sym, name: ''};
+  let tf = ui.detTf || '1y';
+  const box = $('#sheet-in'); box.replaceChildren();
+  const head = el('div', {class: 'row'}, el('div', {}, el('h1', {text: sym}), el('div', {class: 'mut small', text: p.name || ''})), el('button', {class: 'x', text: '✕', 'aria-label': 'Bezárás', onclick: closeSheet}));
+  const tfRow = el('div', {class: 'chips'}), chart = el('div', {class: 'chart', style: 'height:240px'}), info = el('div', {class: 'stats'});
+  const draw = () => {
+    chipRow(tfRow, TF, tf, (v) => { tf = v; ui.detTf = v; saveUi(); draw(); });
+    const pts = tfSeries(sym, tf);
+    lineChart(chart, [{name: sym, color: pts.length > 1 && pts[pts.length - 1][1] >= pts[0][1] ? '#3fb950' : '#f85149', pts, bold: true}], {label: sym + ' árfolyam'});
+    const ch = pts.length > 1 ? (pts[pts.length - 1][1] / pts[0][1] - 1) * 100 : null;
+    const lp = lastPx(sym);
+    info.replaceChildren(el('div', {}, el('span', {text: 'Utolsó ár'}), el('b', {class: 'num', text: lp ? usd(lp.px) : '—'})), el('div', {}, el('span', {text: 'Változás (' + TF.find((t) => t[0] === tf)[1] + ')'}), el('b', {class: 'num ' + cls(ch), text: pct(ch)})), el('div', {}, el('span', {text: 'Elemzői célár'}), el('b', {class: 'num', text: p.target != null ? usd(p.target) : '—'})));
+  };
+  box.append(head, tfRow, chart, info);
+  if (p.thesis) box.append(el('p', {class: 'small'}, el('b', {text: 'Miért: '}), p.thesis), el('p', {class: 'small'}, el('b', {text: 'Kockázat: '}), p.risk), el('p', {class: 'small mut', text: 'Célár: ' + (p.targetNote || '—')}), el('p', {class: 'small mut', text: 'Magyar brókernél: ' + (p.ucits || '—')}));
+  if (/^https?:\/\//.test(p.sourceUrl || '')) box.append(el('a', {href: p.sourceUrl, target: '_blank', rel: 'noopener', class: 'small', text: 'Forrás'}));
+  const divs = D.dividends.items.filter((d) => d.symbol === sym).slice(-4).reverse();
+  if (divs.length) box.append(el('h2', {text: 'Legutóbbi osztalékok'}), el('div', {class: 'list card'}, ...divs.map((d) => el('div', {class: 'item small'}, el('span', {text: 'Ex: ' + d.ex + (d.pay ? ' · fizetés: ' + d.pay : '')}), el('b', {class: 'num', text: usd(d.amount)})))));
+  box.append(el('div', {class: 'row', style: 'margin-top:14px'}, el('button', {class: 'ghost', text: '+ Riasztás', onclick: () => alertForm({symbol: sym})}), el('button', {class: 'btn', text: '+ Vétel a portfólióba', onclick: () => holdingForm({symbol: sym})})));
+  openSheet(); requestAnimationFrame(draw);
+}
+function openSheet() { $('#sheet').classList.add('on'); document.body.classList.add('lock'); }
+function closeSheet() { $('#sheet').classList.remove('on'); document.body.classList.remove('lock'); }
+$('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
+
+// ---------- portfólió ----------
+function annualDiv(sym) {
+  const cut = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  return D.dividends.items.filter((d) => d.symbol === sym && d.ex > cut).reduce((a, d) => a + d.amount, 0);
+}
+function portfolio() {
+  let value = 0, inv = 0, div = 0; const by = {};
+  for (const h of holdings) {
+    const lp = lastPx(h.symbol), px = lp ? lp.px : h.price;
+    value += h.qty * px; inv += h.qty * h.price; div += h.qty * annualDiv(h.symbol);
+    by[h.symbol] = (by[h.symbol] || 0) + h.qty * px;
+  }
+  return {value, inv, pl: value - inv, plPct: inv ? (value / inv - 1) * 100 : null, div, by};
+}
+function renderPort() {
+  const P = portfolio();
+  $('#p-val').textContent = holdings.length ? usd(P.value) : '—';
+  $('#p-pl').textContent = holdings.length ? usd(P.pl) + ' (' + pct(P.plPct) + ')' : '—'; $('#p-pl').className = 'num ' + cls(P.pl);
+  $('#p-inv').textContent = usd(P.inv); $('#p-div').textContent = usd(P.div);
+  const ents = Object.entries(P.by).sort((a, b) => b[1] - a[1]);
+  $('#p-alloc').replaceChildren(...ents.map(([s, v], i) => el('div', {style: `width:${v / P.value * 100}%;background:${COLORS[i % COLORS.length]}`, title: s})));
+  $('#p-legend').replaceChildren(...ents.map(([s, v], i) => el('span', {}, el('i', {style: 'background:' + COLORS[i % COLORS.length]}), s + ' ' + nf(0).format(v / P.value * 100) + '%')));
+  chipRow($('#p-tf'), TF, ui.pTf, (v) => { ui.pTf = v; saveUi(); renderPort(); });
+  // portfólió-érték idősor: a mostani darabszámokkal
+  const qty = {}; for (const h of holdings) qty[h.symbol] = (qty[h.symbol] || 0) + h.qty;
+  const per = Object.keys(qty).map((s) => ({s, pts: tfSeries(s, ui.pTf)})).filter((x) => x.pts.length > 1);
+  let pts = [];
+  if (per.length) {
+    const dates = Array.from(new Set(per.flatMap((x) => x.pts.map((p) => p[0])))).sort();
+    pts = dates.map((d) => { let v = 0; for (const x of per) { let last = null; for (const p of x.pts) if (p[0] <= d) last = p; else break; if (!last) last = x.pts[0]; v += last[1] * qty[x.s]; } return [d, v]; });
+  }
+  lineChart($('#p-chart'), [{name: 'Érték', color: '#e3b341', pts, bold: true}], {label: 'Portfólió értéke', empty: holdings.length ? 'Még nincs elég árfolyamadat.' : 'Adj hozzá egy vételt a „+ Vétel” gombbal.'});
+  const list = $('#p-list');
+  if (!holdings.length) { list.replaceChildren(el('div', {class: 'empty', text: 'Még nincs tétel. Az Ötletek fülön egy kártyáról is felveheted.'})); return; }
+  list.replaceChildren(...holdings.map((h) => {
+    const lp = lastPx(h.symbol), px = lp ? lp.px : h.price, pl = (px / h.price - 1) * 100;
+    return el('div', {class: 'item'},
+      el('div', {}, el('b', {text: h.symbol}), el('div', {class: 'mut small', text: nf(h.qty % 1 ? 3 : 0).format(h.qty) + ' db × ' + usd(h.price) + (h.date ? ' · ' + h.date : '') + (lp && lp.manual ? ' · kézi ár' : (!lp ? ' · nincs árfolyam' : ''))})),
+      el('div', {style: 'text-align:right'}, el('div', {class: 'num', text: usd(h.qty * px)}), el('div', {class: 'num small ' + cls(pl), text: pct(pl)}),
+        el('button', {class: 'x small', text: 'Szerkesztés', style: 'font-size:12px', onclick: () => holdingForm(h)})));
+  }));
+}
+function holdingForm(h) {
+  const isNew = !h.id; const box = $('#sheet-in'); box.replaceChildren();
+  const tracked = D.tracked.symbols || [];
+  const f = {sym: el('input', {list: 'symlist', value: h.symbol || '', placeholder: 'pl. MSFT', autocapitalize: 'characters'}), qty: el('input', {type: 'number', step: 'any', inputmode: 'decimal', value: h.qty ?? ''}), price: el('input', {type: 'number', step: 'any', inputmode: 'decimal', value: h.price ?? (h.symbol && lastPx(h.symbol) ? lastPx(h.symbol).px : '')}), date: el('input', {type: 'date', value: h.date || new Date().toISOString().slice(0, 10)}), manual: el('input', {type: 'number', step: 'any', inputmode: 'decimal', value: h.manual ?? ''})};
+  const dl = el('datalist', {id: 'symlist'}, ...tracked.map((s) => el('option', {value: s})));
+  const manualBox = el('div', {}, el('label', {text: 'Aktuális ár kézzel (csak ha nincs a követett listán)'}), f.manual, el('div', {class: 'mut small', text: 'Követett szimbólumok: ' + tracked.join(', ') + '. Ha mást is követnél automatikusan, szólj Claude-nak, és felveszi a listára.'}));
+  box.append(el('div', {class: 'row'}, el('h1', {text: isNew ? 'Új vétel' : 'Tétel szerkesztése'}), el('button', {class: 'x', text: '✕', onclick: closeSheet})), dl,
+    el('label', {text: 'Szimbólum'}), f.sym, el('div', {class: 'grid2'}, el('div', {}, el('label', {text: 'Darabszám'}), f.qty), el('div', {}, el('label', {text: 'Vételi ár ($ / db)'}), f.price)), el('label', {text: 'Vétel napja'}), f.date, manualBox,
+    el('div', {class: 'row', style: 'margin-top:16px'}, isNew ? el('span') : el('button', {class: 'ghost', text: 'Törlés', style: 'color:var(--down)', onclick: () => { if (window.confirm('Biztosan törlöd?')) { holdings = holdings.filter((x) => x.id !== h.id); store.set('holdings', holdings); closeSheet(); renderAll(); } }}),
+      el('button', {class: 'btn', text: 'Mentés', onclick: () => {
+        const sym = f.sym.value.trim().toUpperCase(), qty = parseFloat(f.qty.value), price = parseFloat(f.price.value);
+        if (!sym || !(qty > 0) || !(price > 0)) { window.alert('Add meg a szimbólumot, a darabszámot és a vételi árat.'); return; }
+        const rec = {id: h.id || Date.now().toString(36), symbol: sym, qty, price, date: f.date.value};
+        const m = parseFloat(f.manual.value); if (m > 0) { rec.manual = m; rec.manualDate = new Date().toISOString().slice(0, 10); }
+        holdings = isNew ? holdings.concat([rec]) : holdings.map((x) => x.id === h.id ? rec : x);
+        store.set('holdings', holdings); closeSheet(); renderAll(); go('port');
+      }})));
+  openSheet();
+}
+
+// ---------- riasztások ----------
+const ATYPE = {above: 'Ár fölé megy', below: 'Ár alá esik', move: 'Napi mozgás legalább (%)'};
+function evalAlert(a) {
+  const lp = lastPx(a.symbol); if (!lp) return null;
+  if (a.type === 'above') return lp.px >= a.value ? {lp, msg: `${a.symbol} ${usd(lp.px)} – elérte a ${usd(a.value)} szintet`} : false;
+  if (a.type === 'below') return lp.px <= a.value ? {lp, msg: `${a.symbol} ${usd(lp.px)} – a ${usd(a.value)} szint alá esett`} : false;
+  const c = prevDayChange(a.symbol); return c != null && Math.abs(c) >= a.value ? {lp, msg: `${a.symbol} ${pct(c)} egy nap alatt`} : false;
+}
+function hits() { return alerts.filter((a) => a.active).map((a) => ({a, r: evalAlert(a)})).filter((x) => x.r); }
+function renderAlertHits() {
+  const h = hits(), host = $('#alerts-hit');
+  host.replaceChildren(...(h.length ? [el('div', {class: 'alertbar'}, el('b', {text: '🔔 Riasztás'}), ...h.map((x) => el('div', {class: 'small', text: x.r.msg})))] : []));
+  const b = $('#a-badge'); b.hidden = !h.length; b.textContent = h.length;
+}
+function renderAlerts() {
+  const list = $('#a-list');
+  $('#a-notif').hidden = !('Notification' in window) || Notification.permission === 'granted';
+  if (!alerts.length) { list.replaceChildren(el('div', {class: 'empty', text: 'Nincs riasztás. Például: „MSFT 420 $ alá esik” vagy „NVDA napi mozgás 5%”.'})); return; }
+  list.replaceChildren(...alerts.map((a) => {
+    const r = evalAlert(a), lp = lastPx(a.symbol);
+    return el('div', {class: 'item'},
+      el('div', {}, el('b', {text: a.symbol + ' '}), el('span', {class: 'small', text: ATYPE[a.type] + ': ' + (a.type === 'move' ? nf(1).format(a.value) + '%' : usd(a.value))}),
+        el('div', {class: 'small ' + (r ? 'down' : 'mut'), text: !a.active ? 'Kikapcsolva' : r ? 'MEGSZÓLALT – ' + r.msg : r === null ? 'Nincs árfolyam' : 'Figyel · most: ' + (lp ? usd(lp.px) : '—')})),
+      el('div', {style: 'display:flex;gap:6px;align-items:center'}, el('button', {class: 'ghost small', text: a.active ? 'Ki' : 'Be', onclick: () => { a.active = !a.active; store.set('alerts', alerts); renderAll(); }}), el('button', {class: 'x', text: '✕', 'aria-label': 'Törlés', onclick: () => { alerts = alerts.filter((x) => x !== a); store.set('alerts', alerts); renderAll(); }})));
+  }));
+}
+function alertForm(pre) {
+  const box = $('#sheet-in'); box.replaceChildren();
+  const tracked = D.tracked.symbols || [];
+  const sym = el('select', {}, ...tracked.map((s) => el('option', {value: s, text: s})));
+  if (pre.symbol && tracked.includes(pre.symbol)) sym.value = pre.symbol;
+  const type = el('select', {}, ...Object.entries(ATYPE).map(([k, v]) => el('option', {value: k, text: v})));
+  const val = el('input', {type: 'number', step: 'any', inputmode: 'decimal'});
+  const hint = el('div', {class: 'mut small'});
+  const upd = () => { const lp = lastPx(sym.value); hint.textContent = type.value === 'move' ? 'Pl. 4 = szól, ha egy nap alatt legalább 4%-ot mozdul bármelyik irányba.' : 'Utolsó ár: ' + (lp ? usd(lp.px) : '—'); };
+  sym.onchange = upd; type.onchange = upd; upd();
+  box.append(el('div', {class: 'row'}, el('h1', {text: 'Új riasztás'}), el('button', {class: 'x', text: '✕', onclick: closeSheet})),
+    el('label', {text: 'Szimbólum'}), sym, el('label', {text: 'Feltétel'}), type, el('label', {text: 'Érték'}), val, hint,
+    el('div', {class: 'row', style: 'margin-top:16px'}, el('span'), el('button', {class: 'btn', text: 'Mentés', onclick: () => {
+      const v = parseFloat(val.value); if (!(v > 0)) { window.alert('Adj meg egy pozitív értéket.'); return; }
+      alerts = alerts.concat([{id: Date.now().toString(36), symbol: sym.value, type: type.value, value: v, active: true}]);
+      store.set('alerts', alerts); closeSheet(); renderAll(); go('alert');
+    }})));
+  openSheet();
+}
+async function notifyHits() {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const sent = store.get('sent', {});
+  for (const {a, r} of hits()) {
+    const key = a.id + '@' + (r.lp.date || '');
+    if (sent[key]) continue;
+    sent[key] = 1;
+    try { const reg = await navigator.serviceWorker.ready; reg.showNotification('Részvény riasztás', {body: r.msg, icon: 'icon-192.png', tag: key}); } catch { try { new Notification('Részvény riasztás', {body: r.msg}); } catch {} }
+  }
+  store.set('sent', sent);
+}
+$('#a-notif').onclick = async () => { try { await Notification.requestPermission(); } catch {} renderAlerts(); notifyHits(); };
+$('#a-add').onclick = () => alertForm({});
+
+// ---------- osztaléknaptár ----------
+function renderDiv() {
+  chipRow($('#d-filter'), [['mine', 'Amim van'], ['all', 'Minden követett']], ui.dFilter, (v) => { ui.dFilter = v; saveUi(); renderDiv(); });
+  const qty = {}; for (const h of holdings) qty[h.symbol] = (qty[h.symbol] || 0) + h.qty;
+  const today = new Date().toISOString().slice(0, 10), from = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10);
+  let items = D.dividends.items.filter((d) => (d.pay || d.ex) >= from);
+  if (ui.dFilter === 'mine') items = items.filter((d) => qty[d.symbol]);
+  const host = $('#d-list');
+  const upcomingTotal = items.filter((d) => (d.pay || d.ex) >= today).reduce((s, d) => s + (qty[d.symbol] || 0) * d.amount, 0);
+  const out = [el('div', {class: 'card'}, el('div', {class: 'mut small', text: 'Várható kifizetés neked (bejelentett osztalékok)'}), el('div', {class: 'num', style: 'font-size:22px;font-weight:700', text: usd(upcomingTotal)}), el('div', {class: 'mut small', text: 'Becsült éves osztalék a portfólióból: ' + usd(portfolio().div)}))];
+  if (!items.length) out.push(el('div', {class: 'empty', text: ui.dFilter === 'mine' ? 'A portfóliódban lévő papíroknak nincs bejelentett osztaléka a közeli időszakban, vagy még nincs tételed.' : 'Nincs osztalékadat. A szombati frissítés után megjelenik.'}));
+  let month = '';
+  for (const d of items.sort((a, b) => (a.pay || a.ex).localeCompare(b.pay || b.ex))) {
+    const key = (d.pay || d.ex).slice(0, 7);
+    if (key !== month) { month = key; out.push(el('div', {class: 'month', text: new Date(key + '-01').toLocaleDateString('hu-HU', {year: 'numeric', month: 'long'})})); }
+    const mine = (qty[d.symbol] || 0) * d.amount, past = (d.pay || d.ex) < today;
+    out.push(el('div', {class: 'card', style: past ? 'opacity:.55' : ''}, el('div', {class: 'row'}, el('div', {}, el('b', {text: d.symbol}), el('div', {class: 'mut small', text: 'Ex-dátum: ' + d.ex + (d.pay ? ' · Kifizetés: ' + d.pay : '')})),
+      el('div', {style: 'text-align:right'}, el('div', {class: 'num', text: usd(d.amount) + ' / db'}), mine ? el('div', {class: 'num small gold', text: 'Neked: ' + usd(mine)}) : null))));
+  }
+  host.replaceChildren(...out);
+}
+
+// ---------- mentés ----------
+$('#b-exp').onclick = () => {
+  const blob = new Blob([JSON.stringify({app: 'reszvenyfigyelo', v: 1, saved: new Date().toISOString(), holdings, alerts}, null, 2)], {type: 'application/json'});
+  const a = el('a', {href: URL.createObjectURL(blob), download: 'reszvenyfigyelo-mentes-' + new Date().toISOString().slice(0, 10) + '.json'}); document.body.append(a); a.click(); a.remove();
+};
+$('#b-imp').onclick = () => $('#b-file').click();
+$('#b-file').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const j = JSON.parse(await f.text()); if (j.app !== 'reszvenyfigyelo') throw 0; if (!window.confirm('Felülírod a mostani portfóliót és riasztásokat a mentéssel?')) return; holdings = j.holdings || []; alerts = j.alerts || []; store.set('holdings', holdings); store.set('alerts', alerts); renderAll(); window.alert('Visszaállítva.'); }
+  catch { window.alert('Ez nem a Részvényfigyelő mentésfájlja.'); }
+  e.target.value = '';
+};
+
+// ---------- navigáció ----------
+function go(t) {
+  ui.tab = t; saveUi();
+  document.querySelectorAll('.tab').forEach((s) => s.classList.toggle('on', s.id === 't-' + t));
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+  renderTab(t); window.scrollTo(0, 0);
+}
+function renderTab(t) { ({home: renderHome, ideas: renderIdeas, port: renderPort, alert: renderAlerts, div: renderDiv})[t](); renderAlertHits(); }
+function renderAll() { renderTab(ui.tab); }
+document.querySelectorAll('nav button').forEach((b) => b.onclick = () => go(b.dataset.t));
+$('#p-add').onclick = () => holdingForm({});
+let rT; window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(renderAll, 200); });
+
+(async () => {
+  go(ui.tab || 'home');
+  await load();
+  renderAll(); notifyHits();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible') { await load(); renderAll(); notifyHits(); } });
+</script>
+</body>
+</html>

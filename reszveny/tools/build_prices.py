@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Árfolyam-adatfájl építése az Alpha Vantage CSV-kből.
+
+Használat:
+  python3 build_prices.py <data/prices.json> <raw mappa>
+A raw mappában lehet <SYM>.weekly.csv (TIME_SERIES_WEEKLY) és <SYM>.daily.csv
+(TIME_SERIES_DAILY, compact). A meglévő prices.json adatait megtartja, az újakkal
+felülírja/kiegészíti. A heti sort a napi adatokból is frissíti (hét utolsó záróára).
+Csak a tracked.json-ban szereplő szimbólumokat tartja meg.
+"""
+import csv, json, os, sys, datetime as dt
+
+out_path, raw = sys.argv[1], sys.argv[2]
+base = os.path.dirname(out_path)
+tracked = json.load(open(os.path.join(base, 'tracked.json')))['symbols']
+try:
+    data = json.load(open(out_path))
+except Exception:
+    data = {'symbols': {}}
+syms = data.setdefault('symbols', {})
+
+def read(path):
+    rows = []
+    with open(path, newline='') as f:
+        r = csv.DictReader(f)
+        if not r.fieldnames or 'close' not in r.fieldnames:
+            raise ValueError(open(path).read()[:200])
+        for row in r:
+            rows.append([row['timestamp'][:10], round(float(row['close']), 4)])
+    return sorted(rows)
+
+def merge(old, new):
+    m = {d: c for d, c in old}
+    m.update({d: c for d, c in new})
+    return sorted([d, c] for d, c in m.items())
+
+five_years_ago = (dt.date.today() - dt.timedelta(days=5 * 366 + 14)).isoformat()
+report = []
+for s in tracked:
+    e = syms.setdefault(s, {'weekly': [], 'daily': []})
+    fn = s.replace('.', '-')
+    wp, dp = os.path.join(raw, fn + '.weekly.csv'), os.path.join(raw, fn + '.daily.csv')
+    if os.path.exists(wp):
+        try: e['weekly'] = merge(e.get('weekly', []), read(wp)); report.append(s + ' heti OK')
+        except Exception as ex: report.append(s + ' heti HIBA: ' + str(ex)[:80])
+    if os.path.exists(dp):
+        try:
+            daily = read(dp)
+            e['daily'] = merge(e.get('daily', []), daily)[-130:]
+            # heti sor kiegészítése: minden ISO hét utolsó napi záróára
+            weeks = {}
+            for d, c in daily:
+                y, w, _ = dt.date.fromisoformat(d).isocalendar()
+                weeks[(y, w)] = [d, c]
+            wk = {tuple(dt.date.fromisoformat(d).isocalendar()[:2]): [d, c] for d, c in e.get('weekly', [])}
+            wk.update(weeks)
+            e['weekly'] = sorted(wk.values())
+            report.append(s + ' napi OK')
+        except Exception as ex: report.append(s + ' napi HIBA: ' + str(ex)[:80])
+    e['weekly'] = [r for r in e.get('weekly', []) if r[0] >= five_years_ago]
+for s in list(syms):
+    if s not in tracked: del syms[s]
+data['updated'] = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+json.dump(data, open(out_path, 'w'), separators=(',', ':'))
+print('\n'.join(report))
