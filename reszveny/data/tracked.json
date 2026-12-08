@@ -1,1 +1,51 @@
-{"symbols": ["SPY", "VT", "SGOV", "GLD", "JNJ", "XOM", "MSFT", "GOOGL", "AMZN", "BRK.B", "NVDA", "XLV", "XLK", "XLF", "XLP", "XLI", "XLC", "XLE", "XLY", "XLU", "XLB", "XLRE"], "note": "A napi frissítés ezeket a szimbólumokat tölti le a Twelve Datából (szimbólumonként 2 lekérés; az ingyenes csomag napi 800 kreditje miatt legfeljebb kb. 60 szimbólum)."}
+{
+ "symbols": [
+  "SPY",
+  "VT",
+  "SGOV",
+  "GLD",
+  "JNJ",
+  "XOM",
+  "MSFT",
+  "GOOGL",
+  "AMZN",
+  "BRK.B",
+  "NVDA",
+  "XLV",
+  "XLK",
+  "XLF",
+  "XLP",
+  "XLI",
+  "XLC",
+  "XLE",
+  "XLY",
+  "XLU",
+  "XLB",
+  "XLRE",
+  "TTWO",
+  "ZPRG",
+  "IUIS",
+  "EURUSD"
+ ],
+ "note": "A napi frissítés ezeket tölti le. Alapból Twelve Data (az ingyenes csomag csak amerikai papírokat ad); a 'sources' alatti papírok más forrásból/más jelöléssel jönnek. Szimbólumonként 2 lekérés.",
+ "sources": {
+  "ZPRG": {
+   "provider": "alphavantage",
+   "symbol": "ZPRG.DEX",
+   "currency": "EUR",
+   "name": "SPDR S&P Global Dividend Aristocrats UCITS (Xetra, EUR)"
+  },
+  "IUIS": {
+   "provider": "alphavantage",
+   "symbol": "IUIS.LON",
+   "currency": "USD",
+   "name": "iShares S&P 500 Industrials Sector UCITS (London, USD)"
+  },
+  "EURUSD": {
+   "provider": "twelvedata",
+   "symbol": "EUR/USD",
+   "currency": "USD",
+   "name": "EUR/USD árfolyam (átváltáshoz)"
+  }
+ }
+}

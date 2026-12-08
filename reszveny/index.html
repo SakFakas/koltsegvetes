@@ -122,7 +122,7 @@ label{display:block;font-size:12.5px;color:var(--mut);margin:8px 0 4px}
 
   <section class="tab" id="t-port">
     <h1>Portfólióm</h1>
-    <div class="mut small">Csak ezen a telefonon tárolódik. Mentsd le időnként (lent).</div>
+    <div class="mut small">Csak ezen a telefonon tárolódik. Mentsd le időnként (lent). Az összesítés dollárban van, az euróban jegyzett papírokat (pl. ZPRG) a napi EUR/USD árfolyammal váltja át.</div>
     <div class="card" style="margin-top:12px">
       <div class="row"><div><div class="mut small">Jelenlegi érték</div><div class="num" style="font-size:26px;font-weight:700" id="p-val">—</div></div>
       <div style="text-align:right"><div class="mut small">Teljes hozam (osztalékkal)</div><div class="num" style="font-size:18px;font-weight:600" id="p-pl">—</div></div></div>
@@ -173,6 +173,8 @@ const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag)
 const nf = (d) => new Intl.NumberFormat('hu-HU', {minimumFractionDigits: d, maximumFractionDigits: d});
 const usd = (v) => v == null || isNaN(v) ? '—' : nf(2).format(v) + ' $';
 const pct = (v) => v == null || isNaN(v) ? '—' : (v > 0 ? '+' : '') + nf(1).format(v) + '%';
+const CUR = (s) => (((D.tracked || {}).sources || {})[s] || {}).currency || 'USD';
+const money = (v, s) => v == null || isNaN(v) ? '—' : CUR(s) === 'EUR' ? nf(2).format(v) + ' €' : usd(v);
 const cls = (v) => v == null ? '' : v >= 0 ? 'up' : 'down';
 const COLORS = ['#e3b341', '#58a6ff', '#3fb950', '#f778ba', '#a371f7', '#ff7b72', '#79c0ff', '#56d4dd', '#d29922', '#8b949e', '#ffa657', '#7ee787'];
 const HZ = {rovid: ['Rövid táv', '3–5 hónap: defenzív, kevésbé ingadozó pozíciók a mostani környezetre.'], kozep: ['Közép táv', '1–2 év: minőségi cégek, amelyek a tech-eladásban leestek, plusz diverzifikáció.'], hosszu: ['Hosszú táv', '3–5 év: a portfólió magja, széles indexalapok és erős mérlegű óriáscégek. Havi rendszeres vásárlással a legjobb.'], figyel: ['Figyelés', 'Erős cégek, de most túl nagy körülöttük a bizonytalanság, ezért nem javasolt.']};
@@ -272,7 +274,7 @@ function lineChart(host, sets, opts = {}) {
     let best = dates[0]; for (const d of dates) if (Math.abs(Date.parse(d) - t) < Math.abs(Date.parse(best) - t)) best = d;
     vl.setAttribute('x1', X(best)); vl.setAttribute('x2', X(best)); vl.setAttribute('opacity', 1);
     const lines = [new Date(best).toLocaleDateString('hu-HU')];
-    for (const s of sets) { const p = s.pts.find((q) => q[0] === best); if (p) lines.push((s.name ? s.name + ': ' : '') + (opts.pct ? nf(1).format(p[1]) : usd(p[1]))); }
+    for (const s of sets) { const p = s.pts.find((q) => q[0] === best); if (p) lines.push((s.name ? s.name + ': ' : '') + (opts.pct ? nf(1).format(p[1]) : (opts.fmt || usd)(p[1]))); }
     tip.replaceChildren(...lines.flatMap((l, i) => i ? [el('br'), l] : [l])); tip.hidden = false;
     const left = Math.min(Math.max(0, X(best) * r.width / W - tip.offsetWidth / 2), r.width - tip.offsetWidth); tip.style.left = left + 'px';
   };
@@ -330,7 +332,7 @@ function renderIdeas() {
     const lp = lastPx(p.symbol), up = p.target != null && lp ? (p.target / lp.px - 1) * 100 : null, w = weekChg(p.symbol), y = ytd(p.symbol);
     return el('div', {class: 'card pick', onclick: () => openDetail(p.symbol)},
       el('div', {class: 'row'}, el('div', {}, el('div', {class: 'sym', text: p.symbol}), el('div', {class: 'mut small', text: p.name})),
-        el('div', {class: 'px num'}, lp ? usd(lp.px) : '—', el('div', {class: 'mut small', text: lp && lp.date ? lp.date : ''}))),
+        el('div', {class: 'px num'}, lp ? money(lp.px, p.symbol) : '—', el('div', {class: 'mut small', text: lp && lp.date ? lp.date : ''}))),
       el('div', {style: 'margin-top:6px'}, el('span', {class: 'tag', text: p.type}), el('span', {class: 'tag', text: p.sector})),
       sparkline(p.symbol),
       el('div', {class: 'stats'}, el('div', {}, el('span', {text: '1 hét'}), el('b', {class: 'num ' + cls(w), text: pct(w)})), el('div', {}, el('span', {text: 'Év eleje óta'}), el('b', {class: 'num ' + cls(y), text: pct(y)})), el('div', {}, el('span', {text: 'Célárig'}), el('b', {class: 'num ' + cls(up), text: pct(up)}))),
@@ -347,16 +349,16 @@ function openDetail(sym) {
   const draw = () => {
     chipRow(tfRow, TF, tf, (v) => { tf = v; ui.detTf = v; saveUi(); draw(); });
     const pts = tfSeries(sym, tf);
-    lineChart(chart, [{name: sym, color: pts.length > 1 && pts[pts.length - 1][1] >= pts[0][1] ? '#3fb950' : '#f85149', pts, bold: true}], {label: sym + ' árfolyam'});
+    lineChart(chart, [{name: sym, color: pts.length > 1 && pts[pts.length - 1][1] >= pts[0][1] ? '#3fb950' : '#f85149', pts, bold: true}], {label: sym + ' árfolyam', fmt: (v) => money(v, sym)});
     const ch = pts.length > 1 ? (pts[pts.length - 1][1] / pts[0][1] - 1) * 100 : null;
     const lp = lastPx(sym);
-    info.replaceChildren(el('div', {}, el('span', {text: 'Utolsó ár'}), el('b', {class: 'num', text: lp ? usd(lp.px) : '—'})), el('div', {}, el('span', {text: 'Változás (' + TF.find((t) => t[0] === tf)[1] + ')'}), el('b', {class: 'num ' + cls(ch), text: pct(ch)})), el('div', {}, el('span', {text: 'Elemzői célár'}), el('b', {class: 'num', text: p.target != null ? usd(p.target) : '—'})));
+    info.replaceChildren(el('div', {}, el('span', {text: 'Utolsó ár'}), el('b', {class: 'num', text: lp ? money(lp.px, sym) : '—'})), el('div', {}, el('span', {text: 'Változás (' + TF.find((t) => t[0] === tf)[1] + ')'}), el('b', {class: 'num ' + cls(ch), text: pct(ch)})), el('div', {}, el('span', {text: 'Elemzői célár'}), el('b', {class: 'num', text: p.target != null ? money(p.target, sym) : '—'})));
   };
   box.append(head, tfRow, chart, info);
   if (p.thesis) box.append(el('p', {class: 'small'}, el('b', {text: 'Miért: '}), p.thesis), el('p', {class: 'small'}, el('b', {text: 'Kockázat: '}), p.risk), el('p', {class: 'small mut', text: 'Célár: ' + (p.targetNote || '—')}), el('p', {class: 'small mut', text: 'Magyar brókernél: ' + (p.ucits || '—')}));
   if (/^https?:\/\//.test(p.sourceUrl || '')) box.append(el('a', {href: p.sourceUrl, target: '_blank', rel: 'noopener', class: 'small', text: 'Forrás'}));
   const divs = D.dividends.items.filter((d) => d.symbol === sym).slice(-4).reverse();
-  if (divs.length) box.append(el('h2', {text: 'Legutóbbi osztalékok'}), el('div', {class: 'list card'}, ...divs.map((d) => el('div', {class: 'item small'}, el('span', {text: 'Ex: ' + d.ex + (d.pay ? ' · fizetés: ' + d.pay : '')}), el('b', {class: 'num', text: usd(d.amount)})))));
+  if (divs.length) box.append(el('h2', {text: 'Legutóbbi osztalékok'}), el('div', {class: 'list card'}, ...divs.map((d) => el('div', {class: 'item small'}, el('span', {text: 'Ex: ' + d.ex + (d.pay ? ' · fizetés: ' + d.pay : '')}), el('b', {class: 'num', text: money(d.amount, sym)})))));
   box.append(el('div', {class: 'row', style: 'margin-top:14px'}, el('button', {class: 'ghost', text: '+ Riasztás', onclick: () => alertForm({symbol: sym})}), el('button', {class: 'btn', text: '+ Vétel a portfólióba', onclick: () => holdingForm({symbol: sym})})));
   openSheet(); requestAnimationFrame(draw);
 }
@@ -430,12 +432,18 @@ function divReceived(h, upto) {
   const u = upto || new Date().toISOString().slice(0, 10), from = h.date || '0000';
   return h.qty * D.dividends.items.filter((d) => d.symbol === h.symbol && d.ex > from && (d.pay || d.ex) <= u).reduce((a, d) => a + d.amount, 0);
 }
+function fx(sym, d) {
+  // devizás (EUR) papírok átváltása dollárra az adott napi (vagy legutóbbi) EUR/USD árfolyammal
+  if (CUR(sym) !== 'EUR') return 1;
+  const last = (lastPx('EURUSD') || {}).px;
+  return (d ? priceAt('EURUSD', d) : null) || last || 1;
+}
 function portfolio() {
   let value = 0, inv = 0, div = 0, recv = 0; const by = {};
   for (const h of holdings) {
-    const lp = lastPx(h.symbol), px = lp ? lp.px : h.price;
-    value += h.qty * px; inv += h.qty * h.price; div += h.qty * annualDiv(h.symbol); recv += divReceived(h);
-    by[h.symbol] = (by[h.symbol] || 0) + h.qty * px;
+    const lp = lastPx(h.symbol), px = lp ? lp.px : h.price, f = fx(h.symbol);
+    value += h.qty * px * f; inv += h.qty * h.price * fx(h.symbol, h.date); div += h.qty * annualDiv(h.symbol) * f; recv += divReceived(h) * f;
+    by[h.symbol] = (by[h.symbol] || 0) + h.qty * px * f;
   }
   const pl = value + recv - inv;
   return {value, inv, recv, pl, plPct: inv ? pl / inv * 100 : null, div, by};
@@ -471,7 +479,7 @@ function renderPort() {
     for (const h of holdings) {
       if ((h.date || '0000') > d) continue;
       const px = priceAt(h.symbol, d) ?? (lastPx(h.symbol) || {}).px ?? h.price;
-      v += h.qty * px + divReceived(h, d); c += h.qty * h.price; any = true;
+      v += (h.qty * px + divReceived(h, d)) * fx(h.symbol, d); c += h.qty * h.price * fx(h.symbol, h.date); any = true;
     }
     if (any) { valPts.push([d, v]); costPts.push([d, c]); }
   }
@@ -489,33 +497,34 @@ function renderPort() {
   }).sort((a, b) => (b.value ?? b.cost) - (a.value ?? a.cost));
   const q = (n) => nf(n % 1 ? 3 : 0).format(n);
   list.replaceChildren(...groups.map((g) => {
+    const gm = (v) => money(v, g.s);
     const pl = g.value != null ? g.value + g.recv - g.cost : null, plp = pl != null ? pl / g.cost * 100 : null, st = priceStatus(g.s);
     const box = el('div', {class: 'item', style: 'display:block'});
     box.append(
-      el('div', {class: 'row'}, el('div', {}, el('b', {text: g.s, style: 'font-size:17px'}), el('div', {class: 'mut small', text: q(g.qty) + ' db · átlagár ' + usd(g.cost / g.qty)})),
-        el('div', {style: 'text-align:right'}, el('div', {class: 'num', style: 'font-weight:600', text: g.value != null ? usd(g.value) : '—'}), el('div', {class: 'num small ' + cls(pl), text: pl != null ? usd(pl) + ' (' + pct(plp) + ')' : ''}), g.recv ? el('div', {class: 'num small gold', text: 'ebből osztalék: ' + usd(g.recv)}) : null)),
-      el('div', {class: 'small mut', style: 'margin:4px 0 6px', text: 'Aktuális ár: ' + (g.px != null ? usd(g.px) + (g.lp.date ? ' (' + g.lp.date + ')' : '') : '—') + (st ? ' · ' + st : '')}));
+      el('div', {class: 'row'}, el('div', {}, el('b', {text: g.s, style: 'font-size:17px'}), el('div', {class: 'mut small', text: q(g.qty) + ' db · átlagár ' + gm(g.cost / g.qty)})),
+        el('div', {style: 'text-align:right'}, el('div', {class: 'num', style: 'font-weight:600', text: g.value != null ? gm(g.value) : '—'}), el('div', {class: 'num small ' + cls(pl), text: pl != null ? gm(pl) + ' (' + pct(plp) + ')' : ''}), g.recv ? el('div', {class: 'num small gold', text: 'ebből osztalék: ' + gm(g.recv)}) : null)),
+      el('div', {class: 'small mut', style: 'margin:4px 0 6px', text: 'Aktuális ár: ' + (g.px != null ? gm(g.px) + (g.lp.date ? ' (' + g.lp.date + ')' : '') : '—') + (st ? ' · ' + st : '')}));
     const tbl = el('div', {style: 'display:grid;grid-template-columns:auto auto 1fr auto;gap:4px 10px;font-size:12.5px;align-items:center'});
     tbl.append(...['Vétel napja', 'Db', 'Vételi ár → most', 'Eredmény'].map((t) => el('span', {class: 'mut', text: t})));
     for (const h of g.lots) {
       const dv = divReceived(h), now = g.px != null ? h.qty * g.px : null, res = now != null ? now + dv - h.qty * h.price : null, lpl = res;
       tbl.append(el('span', {class: 'num', text: h.date || '—'}), el('span', {class: 'num', text: q(h.qty)}),
-        el('span', {class: 'num', text: usd(h.price) + ' → ' + (g.px != null ? usd(g.px) : '—')}),
-        el('button', {class: 'x num small ' + cls(lpl), style: 'font-size:12.5px;text-align:right', title: 'Szerkesztés', onclick: () => holdingForm(h), text: (res != null ? usd(res) : '—') + ' ✎'}));
-      if (dv) tbl.append(el('span'), el('span'), el('span', {class: 'mut small', text: 'kapott osztalék'}), el('span', {class: 'num small gold', style: 'text-align:right', text: '+' + usd(dv)}));
+        el('span', {class: 'num', text: gm(h.price) + ' → ' + (g.px != null ? gm(g.px) : '—')}),
+        el('button', {class: 'x num small ' + cls(lpl), style: 'font-size:12.5px;text-align:right', title: 'Szerkesztés', onclick: () => holdingForm(h), text: (res != null ? gm(res) : '—') + ' ✎'}));
+      if (dv) tbl.append(el('span'), el('span'), el('span', {class: 'mut small', text: 'kapott osztalék'}), el('span', {class: 'num small gold', style: 'text-align:right', text: '+' + gm(dv)}));
     }
-    box.append(tbl, el('div', {class: 'row small mut', style: 'margin-top:6px'}, el('span', {text: 'Befektetve: ' + usd(g.cost)}), el('button', {class: 'ghost small', style: 'padding:4px 10px', text: 'Részletek', onclick: () => openDetail(g.s)})));
+    box.append(tbl, el('div', {class: 'row small mut', style: 'margin-top:6px'}, el('span', {text: 'Befektetve: ' + gm(g.cost)}), el('button', {class: 'ghost small', style: 'padding:4px 10px', text: 'Részletek', onclick: () => openDetail(g.s)})));
     return box;
   }));
 }
 function holdingForm(h) {
   const isNew = !h.id; const box = $('#sheet-in'); box.replaceChildren();
-  const tracked = D.tracked.symbols || [];
+  const tracked = (D.tracked.symbols || []).filter((s) => s !== 'EURUSD');
   const f = {sym: el('input', {list: 'symlist', value: h.symbol || '', placeholder: 'pl. MSFT', autocapitalize: 'characters'}), qty: el('input', {type: 'number', step: 'any', inputmode: 'decimal', value: h.qty ?? ''}), price: el('input', {type: 'number', step: 'any', inputmode: 'decimal', value: h.price ?? (h.symbol && lastPx(h.symbol) ? lastPx(h.symbol).px : '')}), date: el('input', {type: 'date', value: h.date || new Date().toISOString().slice(0, 10)}), manual: el('input', {type: 'number', step: 'any', inputmode: 'decimal', value: h.manual ?? ''})};
   const dl = el('datalist', {id: 'symlist'}, ...tracked.map((s) => el('option', {value: s})));
   const manualBox = el('div', {}, el('label', {text: 'Aktuális ár kézzel (csak ha nincs a követett listán)'}), f.manual, el('div', {class: 'mut small', text: 'Követett szimbólumok: ' + tracked.join(', ') + '. Ha mást is követnél automatikusan, szólj Claude-nak, és felveszi a listára.'}));
   box.append(el('div', {class: 'row'}, el('h1', {text: isNew ? 'Új vétel' : 'Tétel szerkesztése'}), el('button', {class: 'x', text: '✕', onclick: closeSheet})), dl,
-    el('label', {text: 'Szimbólum'}), f.sym, el('div', {class: 'grid2'}, el('div', {}, el('label', {text: 'Darabszám'}), f.qty), el('div', {}, el('label', {text: 'Vételi ár ($ / db)'}), f.price)), el('label', {text: 'Vétel napja'}), f.date, manualBox,
+    el('label', {text: 'Szimbólum'}), f.sym, el('div', {class: 'grid2'}, el('div', {}, el('label', {text: 'Darabszám'}), f.qty), el('div', {}, el('label', {text: 'Vételi ár / db (a papír devizájában)'}), f.price)), el('label', {text: 'Vétel napja'}), f.date, manualBox,
     el('div', {class: 'row', style: 'margin-top:16px'}, isNew ? el('span') : el('button', {class: 'ghost', text: 'Törlés', style: 'color:var(--down)', onclick: () => { if (window.confirm('Biztosan törlöd?')) { holdings = holdings.filter((x) => x.id !== h.id); store.set('holdings', holdings); closeSheet(); renderAll(); } }}),
       el('button', {class: 'btn', text: 'Mentés', onclick: () => {
         const sym = f.sym.value.trim().toUpperCase(), qty = parseFloat(f.qty.value), price = parseFloat(f.price.value);
@@ -532,8 +541,8 @@ function holdingForm(h) {
 const ATYPE = {above: 'Ár fölé megy', below: 'Ár alá esik', move: 'Napi mozgás legalább (%)'};
 function evalAlert(a) {
   const lp = lastPx(a.symbol); if (!lp) return null;
-  if (a.type === 'above') return lp.px >= a.value ? {lp, msg: `${a.symbol} ${usd(lp.px)} – elérte a ${usd(a.value)} szintet`} : false;
-  if (a.type === 'below') return lp.px <= a.value ? {lp, msg: `${a.symbol} ${usd(lp.px)} – a ${usd(a.value)} szint alá esett`} : false;
+  if (a.type === 'above') return lp.px >= a.value ? {lp, msg: `${a.symbol} ${money(lp.px, a.symbol)} – elérte a ${money(a.value, a.symbol)} szintet`} : false;
+  if (a.type === 'below') return lp.px <= a.value ? {lp, msg: `${a.symbol} ${money(lp.px, a.symbol)} – a ${money(a.value, a.symbol)} szint alá esett`} : false;
   const c = prevDayChange(a.symbol); return c != null && Math.abs(c) >= a.value ? {lp, msg: `${a.symbol} ${pct(c)} egy nap alatt`} : false;
 }
 function hits() { return alerts.filter((a) => a.active).map((a) => ({a, r: evalAlert(a)})).filter((x) => x.r); }
@@ -549,20 +558,20 @@ function renderAlerts() {
   list.replaceChildren(...alerts.map((a) => {
     const r = evalAlert(a), lp = lastPx(a.symbol);
     return el('div', {class: 'item'},
-      el('div', {}, el('b', {text: a.symbol + ' '}), el('span', {class: 'small', text: ATYPE[a.type] + ': ' + (a.type === 'move' ? nf(1).format(a.value) + '%' : usd(a.value))}),
-        el('div', {class: 'small ' + (r ? 'down' : 'mut'), text: !a.active ? 'Kikapcsolva' : r ? 'MEGSZÓLALT – ' + r.msg : r === null ? 'Nincs árfolyam' : 'Figyel · most: ' + (lp ? usd(lp.px) : '—')})),
+      el('div', {}, el('b', {text: a.symbol + ' '}), el('span', {class: 'small', text: ATYPE[a.type] + ': ' + (a.type === 'move' ? nf(1).format(a.value) + '%' : money(a.value, a.symbol))}),
+        el('div', {class: 'small ' + (r ? 'down' : 'mut'), text: !a.active ? 'Kikapcsolva' : r ? 'MEGSZÓLALT – ' + r.msg : r === null ? 'Nincs árfolyam' : 'Figyel · most: ' + (lp ? money(lp.px, a.symbol) : '—')})),
       el('div', {style: 'display:flex;gap:6px;align-items:center'}, el('button', {class: 'ghost small', text: a.active ? 'Ki' : 'Be', onclick: () => { a.active = !a.active; store.set('alerts', alerts); renderAll(); }}), el('button', {class: 'x', text: '✕', 'aria-label': 'Törlés', onclick: () => { alerts = alerts.filter((x) => x !== a); store.set('alerts', alerts); renderAll(); }})));
   }));
 }
 function alertForm(pre) {
   const box = $('#sheet-in'); box.replaceChildren();
-  const tracked = D.tracked.symbols || [];
+  const tracked = (D.tracked.symbols || []).filter((s) => s !== 'EURUSD');
   const sym = el('select', {}, ...tracked.map((s) => el('option', {value: s, text: s})));
   if (pre.symbol && tracked.includes(pre.symbol)) sym.value = pre.symbol;
   const type = el('select', {}, ...Object.entries(ATYPE).map(([k, v]) => el('option', {value: k, text: v})));
   const val = el('input', {type: 'number', step: 'any', inputmode: 'decimal'});
   const hint = el('div', {class: 'mut small'});
-  const upd = () => { const lp = lastPx(sym.value); hint.textContent = type.value === 'move' ? 'Pl. 4 = szól, ha egy nap alatt legalább 4%-ot mozdul bármelyik irányba.' : 'Utolsó ár: ' + (lp ? usd(lp.px) : '—'); };
+  const upd = () => { const lp = lastPx(sym.value); hint.textContent = type.value === 'move' ? 'Pl. 4 = szól, ha egy nap alatt legalább 4%-ot mozdul bármelyik irányba.' : 'Utolsó ár: ' + (lp ? money(lp.px, sym.value) : '—'); };
   sym.onchange = upd; type.onchange = upd; upd();
   box.append(el('div', {class: 'row'}, el('h1', {text: 'Új riasztás'}), el('button', {class: 'x', text: '✕', onclick: closeSheet})),
     el('label', {text: 'Szimbólum'}), sym, el('label', {text: 'Feltétel'}), type, el('label', {text: 'Érték'}), val, hint,
@@ -604,7 +613,7 @@ function renderDiv() {
     if (key !== month) { month = key; out.push(el('div', {class: 'month', text: new Date(key + '-01').toLocaleDateString('hu-HU', {year: 'numeric', month: 'long'})})); }
     const mine = (qty[d.symbol] || 0) * d.amount, past = (d.pay || d.ex) < today;
     out.push(el('div', {class: 'card', style: past ? 'opacity:.55' : ''}, el('div', {class: 'row'}, el('div', {}, el('b', {text: d.symbol}), el('div', {class: 'mut small', text: 'Ex-dátum: ' + d.ex + (d.pay ? ' · Kifizetés: ' + d.pay : '')})),
-      el('div', {style: 'text-align:right'}, el('div', {class: 'num', text: usd(d.amount) + ' / db'}), mine ? el('div', {class: 'num small gold', text: 'Neked: ' + usd(mine)}) : null))));
+      el('div', {style: 'text-align:right'}, el('div', {class: 'num', text: money(d.amount, d.symbol) + ' / db'}), mine ? el('div', {class: 'num small gold', text: 'Neked: ' + money(mine, d.symbol)}) : null))));
   }
   host.replaceChildren(...out);
 }
