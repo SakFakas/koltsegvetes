@@ -187,7 +187,7 @@ const store = {
 };
 let holdings = store.get('holdings', []);
 let alerts = store.get('alerts', []);
-const ui = store.get('ui', {tab: 'home', hz: 'rovid', cmp: 'all', cmpTf: '1y', pTf: '1y', dFilter: 'mine'});
+const ui = Object.assign({tab: 'home', hz: 'rovid', cmp: 'all', cmpTf: '1y', pTf: '1y', dFilter: 'mine'}, store.get('ui', {}));
 const saveUi = () => store.set('ui', ui);
 
 // ---------- adatok ----------
@@ -511,6 +511,8 @@ function renderPort() {
       tbl.append(el('span', {class: 'num', text: h.date || '—'}), el('span', {class: 'num', text: q(h.qty)}),
         el('span', {class: 'num', text: gm(h.price) + ' → ' + (g.px != null ? gm(g.px) : '—')}),
         el('button', {class: 'x num small ' + cls(lpl), style: 'font-size:12.5px;text-align:right', title: 'Szerkesztés', onclick: () => holdingForm(h), text: (res != null ? gm(res) : '—') + ' ✎'}));
+      const w = planWindow(h);
+      if (w) { const left = daysBetween(todayIso(), w.from); tbl.append(el('span', {class: 'small gold', style: 'grid-column:1/-1;margin-top:-2px', text: '⏱ ' + w.P.label + ' (' + w.P.range + ') · döntés: ' + w.from + ' – ' + w.to + (left > 0 ? ' · még ' + left + ' nap' : todayIso() >= w.to ? ' · LEJÁRT' : ' · MOST')})); }
       if (dv) tbl.append(el('span'), el('span'), el('span', {class: 'mut small', text: 'kapott osztalék'}), el('span', {class: 'num small gold', style: 'text-align:right', text: '+' + gm(dv)}));
     }
     box.append(tbl, el('div', {class: 'row small mut', style: 'margin-top:6px'}, el('span', {text: 'Befektetve: ' + gm(g.cost)}), el('button', {class: 'ghost small', style: 'padding:4px 10px', text: 'Részletek', onclick: () => openDetail(g.s)})));
@@ -522,24 +524,62 @@ function holdingForm(h) {
   const tracked = (D.tracked.symbols || []).filter((s) => s !== 'EURUSD');
   const f = {sym: el('input', {list: 'symlist', value: h.symbol || '', placeholder: 'pl. MSFT', autocapitalize: 'characters'}), qty: el('input', {type: 'number', step: 'any', inputmode: 'decimal', value: h.qty ?? ''}), price: el('input', {type: 'number', step: 'any', inputmode: 'decimal', value: h.price ?? (h.symbol && lastPx(h.symbol) ? lastPx(h.symbol).px : '')}), date: el('input', {type: 'date', value: h.date || new Date().toISOString().slice(0, 10)}), manual: el('input', {type: 'number', step: 'any', inputmode: 'decimal', value: h.manual ?? ''})};
   const dl = el('datalist', {id: 'symlist'}, ...tracked.map((s) => el('option', {value: s})));
+  f.plan = el('select', {}, el('option', {value: '', text: 'Nincs tervezett időtáv'}), ...Object.entries(PLAN).map(([k, v]) => el('option', {value: k, text: v.label + ' (' + v.range + ')'})));
+  const planHint = el('div', {class: 'mut small'});
+  let planTouched = h.plan !== undefined;
+  f.plan.value = h.plan !== undefined ? (h.plan || '') : (PLAN[pickHorizon(h.symbol)] ? pickHorizon(h.symbol) : '');
+  const updPlan = () => {
+    const s = f.sym.value.trim().toUpperCase(), ph = pickHorizon(s);
+    if (!planTouched) f.plan.value = PLAN[ph] ? ph : '';
+    planHint.textContent = PLAN[ph] ? `A(z) ${s} a „${HZ[ph][0]}” ajánlásban szerepel (${PLAN[ph].range}). A vétel napjától számolva automatikus riasztást kapsz, amikor eljön a döntés ideje.` : ph === 'figyel' ? `A(z) ${s} most a „csak figyelés” csoportban van.` : 'Ha megadsz időtávot, riasztást kapsz, amikor eljön a döntés ideje.';
+  };
+  f.plan.onchange = () => { planTouched = true; updPlan(); };
+  f.sym.addEventListener('input', updPlan); updPlan();
   const manualBox = el('div', {}, el('label', {text: 'Aktuális ár kézzel (csak ha nincs a követett listán)'}), f.manual, el('div', {class: 'mut small', text: 'Követett szimbólumok: ' + tracked.join(', ') + '. Ha mást is követnél automatikusan, szólj Claude-nak, és felveszi a listára.'}));
   box.append(el('div', {class: 'row'}, el('h1', {text: isNew ? 'Új vétel' : 'Tétel szerkesztése'}), el('button', {class: 'x', text: '✕', onclick: closeSheet})), dl,
-    el('label', {text: 'Szimbólum'}), f.sym, el('div', {class: 'grid2'}, el('div', {}, el('label', {text: 'Darabszám'}), f.qty), el('div', {}, el('label', {text: 'Vételi ár / db (a papír devizájában)'}), f.price)), el('label', {text: 'Vétel napja'}), f.date, manualBox,
-    el('div', {class: 'row', style: 'margin-top:16px'}, isNew ? el('span') : el('button', {class: 'ghost', text: 'Törlés', style: 'color:var(--down)', onclick: () => { if (window.confirm('Biztosan törlöd?')) { holdings = holdings.filter((x) => x.id !== h.id); store.set('holdings', holdings); closeSheet(); renderAll(); } }}),
+    el('label', {text: 'Szimbólum'}), f.sym, el('div', {class: 'grid2'}, el('div', {}, el('label', {text: 'Darabszám'}), f.qty), el('div', {}, el('label', {text: 'Vételi ár / db (a papír devizájában)'}), f.price)), el('label', {text: 'Vétel napja'}), f.date, el('label', {text: 'Mire tervezed? (időtáv)'}), f.plan, planHint, manualBox,
+    el('div', {class: 'row', style: 'margin-top:16px'}, isNew ? el('span') : el('button', {class: 'ghost', text: 'Törlés', style: 'color:var(--down)', onclick: () => { if (window.confirm('Biztosan törlöd?')) { holdings = holdings.filter((x) => x.id !== h.id); store.set('holdings', holdings); syncPlanAlert({id: h.id, deleted: true}); closeSheet(); renderAll(); } }}),
       el('button', {class: 'btn', text: 'Mentés', onclick: () => {
         const sym = f.sym.value.trim().toUpperCase(), qty = parseFloat(f.qty.value), price = parseFloat(f.price.value);
         if (!sym || !(qty > 0) || !(price > 0)) { window.alert('Add meg a szimbólumot, a darabszámot és a vételi árat.'); return; }
-        const rec = {id: h.id || Date.now().toString(36), symbol: sym, qty, price, date: f.date.value};
+        const rec = {id: h.id || Date.now().toString(36), symbol: sym, qty, price, date: f.date.value, plan: f.plan.value};
         const m = parseFloat(f.manual.value); if (m > 0) { rec.manual = m; rec.manualDate = new Date().toISOString().slice(0, 10); }
         holdings = isNew ? holdings.concat([rec]) : holdings.map((x) => x.id === h.id ? rec : x);
-        store.set('holdings', holdings); closeSheet(); renderAll(); go('port');
+        store.set('holdings', holdings); syncPlanAlert(rec); closeSheet(); renderAll(); go('port');
+        if (rec.plan) { const w = planWindow(rec); setTimeout(() => window.alert(`Időtáv-riasztás beállítva: ${rec.symbol} – ${PLAN[rec.plan].label} (${PLAN[rec.plan].range}). Döntési ablak: ${w.from} – ${w.to}.`), 50); }
       }})));
   openSheet();
+}
+
+// ---------- időtáv-terv ----------
+const PLAN = {rovid: {label: 'Rövid táv', range: '3–5 hónap', from: 3, to: 5}, kozep: {label: 'Közép táv', range: '1–2 év', from: 12, to: 24}, hosszu: {label: 'Hosszú táv', range: '3–5 év', from: 36, to: 60}};
+const addMonths = (d, n) => { const x = new Date(d + 'T12:00:00Z'); const day = x.getUTCDate(); x.setUTCDate(1); x.setUTCMonth(x.getUTCMonth() + n); const last = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate(); x.setUTCDate(Math.min(day, last)); return x.toISOString().slice(0, 10); };
+const todayIso = () => new Date().toISOString().slice(0, 10);
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+function pickHorizon(sym) { const p = D.picks.find((x) => x.symbol === sym); return p ? p.horizon : null; }
+function planWindow(h) { const P = PLAN[h.plan]; if (!P || !h.date) return null; return {P, from: addMonths(h.date, P.from), to: addMonths(h.date, P.to)}; }
+function syncPlanAlert(rec) {
+  // vételenként egy automatikus időtáv-riasztás; a tétel módosításakor/törlésekor frissül
+  alerts = alerts.filter((a) => !(a.type === 'horizon' && a.holdingId === rec.id));
+  if (rec.plan && PLAN[rec.plan] && !rec.deleted) {
+    const w = planWindow(rec);
+    alerts = alerts.concat([{id: 'h' + rec.id, type: 'horizon', symbol: rec.symbol, holdingId: rec.id, plan: rec.plan, start: rec.date, from: w.from, to: w.to, active: true, auto: true}]);
+  }
+  store.set('alerts', alerts);
 }
 
 // ---------- riasztások ----------
 const ATYPE = {above: 'Ár fölé megy', below: 'Ár alá esik', move: 'Napi mozgás legalább (%)'};
 function evalAlert(a) {
+  if (a.type === 'horizon') {
+    const P = PLAN[a.plan], t = todayIso(), h = holdings.find((x) => x.id === a.holdingId);
+    const lp = lastPx(a.symbol), res = h && lp ? pct((lp.px / h.price - 1) * 100) : '—';
+    const ph = pickHorizon(a.symbol);
+    if (t >= a.to) return {key: 'end', msg: `${a.symbol}: lejárt a tervezett ${P.label.toLowerCase()} (${P.range}, vétel: ${a.start}). Eredmény most: ${res}. Döntsd el: tartod tovább vagy realizálod?`};
+    if (t >= a.from) return {key: 'start', msg: `${a.symbol}: elérkezett a tervezett időtáv (${P.label}, ${P.range}). Eredmény most: ${res}. ${a.to}-ig érdemes dönteni.`};
+    if (ph === 'figyel') return {key: 'figyel-' + (D.picks.updated || ''), msg: `${a.symbol}: a heti frissítés „csak figyelés” kategóriába tette – érdemes átgondolni a ${P.label.toLowerCase()} tervet.`};
+    return false;
+  }
   const lp = lastPx(a.symbol); if (!lp) return null;
   if (a.type === 'above') return lp.px >= a.value ? {lp, msg: `${a.symbol} ${money(lp.px, a.symbol)} – elérte a ${money(a.value, a.symbol)} szintet`} : false;
   if (a.type === 'below') return lp.px <= a.value ? {lp, msg: `${a.symbol} ${money(lp.px, a.symbol)} – a ${money(a.value, a.symbol)} szint alá esett`} : false;
@@ -554,9 +594,18 @@ function renderAlertHits() {
 function renderAlerts() {
   const list = $('#a-list');
   $('#a-notif').hidden = !('Notification' in window) || Notification.permission === 'granted';
-  if (!alerts.length) { list.replaceChildren(el('div', {class: 'empty', text: 'Nincs riasztás. Például: „MSFT 420 $ alá esik” vagy „NVDA napi mozgás 5%”.'})); return; }
+  if (!alerts.length) { list.replaceChildren(el('div', {class: 'empty', text: 'Nincs riasztás. Például: „MSFT 420 $ alá esik” vagy „NVDA napi mozgás 5%”. Ha az ajánlásokból veszel, az időtáv-riasztás magától beáll.'})); return; }
   list.replaceChildren(...alerts.map((a) => {
     const r = evalAlert(a), lp = lastPx(a.symbol);
+    if (a.type === 'horizon') {
+      const P = PLAN[a.plan], left = daysBetween(todayIso(), a.from), tot = Math.max(1, daysBetween(a.start, a.from)), done = Math.min(100, Math.max(0, (1 - left / tot) * 100));
+      return el('div', {class: 'item', style: 'display:block'},
+        el('div', {class: 'row'}, el('div', {}, el('b', {text: a.symbol + ' '}), el('span', {class: 'small', text: '⏱ ' + P.label + ' (' + P.range + ')'})),
+          el('div', {style: 'display:flex;gap:6px;align-items:center'}, el('button', {class: 'ghost small', text: a.active ? 'Ki' : 'Be', onclick: () => { a.active = !a.active; store.set('alerts', alerts); renderAll(); }}))),
+        el('div', {class: 'small mut', text: 'Vétel: ' + a.start + ' · döntési ablak: ' + a.from + ' – ' + a.to + (left > 0 ? ' · még ' + left + ' nap' : '')}),
+        el('div', {class: 'wbar'}, el('i', {style: 'width:' + done + '%'})),
+        el('div', {class: 'small ' + (r ? 'down' : 'mut'), text: !a.active ? 'Kikapcsolva' : r ? 'MEGSZÓLALT – ' + r.msg : 'Automatikus időtáv-riasztás, a vételnél állítódott be. A tétel szerkesztésénél módosítható.'}));
+    }
     return el('div', {class: 'item'},
       el('div', {}, el('b', {text: a.symbol + ' '}), el('span', {class: 'small', text: ATYPE[a.type] + ': ' + (a.type === 'move' ? nf(1).format(a.value) + '%' : money(a.value, a.symbol))}),
         el('div', {class: 'small ' + (r ? 'down' : 'mut'), text: !a.active ? 'Kikapcsolva' : r ? 'MEGSZÓLALT – ' + r.msg : r === null ? 'Nincs árfolyam' : 'Figyel · most: ' + (lp ? money(lp.px, a.symbol) : '—')})),
@@ -586,7 +635,7 @@ async function notifyHits() {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   const sent = store.get('sent', {});
   for (const {a, r} of hits()) {
-    const key = a.id + '@' + (r.lp.date || '');
+    const key = a.id + '@' + (r.key || (r.lp && r.lp.date) || '');
     if (sent[key]) continue;
     sent[key] = 1;
     try { const reg = await navigator.serviceWorker.ready; reg.showNotification('Részvény riasztás', {body: r.msg, icon: 'icon-192.png', tag: key}); } catch { try { new Notification('Részvény riasztás', {body: r.msg}); } catch {} }
